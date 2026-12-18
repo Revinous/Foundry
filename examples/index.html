@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Balance · Foundry</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./demo.mjs"></script>
+</head>
+<body>
+  <header><strong><svg viewBox="0 0 32 32" width="30" aria-hidden="true"><path fill="currentColor" d="M3 3h26l-5 7H3zm0 10h19l-5 7H3zm0 10h12l-5 7H3z"/></svg>Foundry</strong><span>SCENE STUDIES &nbsp; / &nbsp; 01</span></header>
+  <main>
+    <section class="stage" aria-label="Interactive sculpture">
+      <canvas aria-label="Rocking sculpture. Drag or use the arrow keys to orbit." tabindex="0"></canvas>
+      <span class="hint">Drag to orbit &nbsp; · &nbsp; Arrow keys</span>
+    </section>
+    <aside>
+      <small>KINETIC SCULPTURE</small>
+      <h1>Balance</h1>
+      <p>A hinged arm and a counterweight share a six-second cycle. Change the finish or scrub through the swing.</p>
+      <fieldset><legend>Counterweight</legend>
+        <button class="swatch" id="copper" aria-pressed="false">Copper</button>
+        <button class="swatch" id="jade" aria-pressed="false">Jade</button>
+        <button class="swatch" id="cobalt" aria-pressed="false">Cobalt</button>
+      </fieldset>
+      <div class="row"><label for="seek">Playback</label><output for="seek">0.00 s</output></div>
+      <input id="seek" type="range" min="0" max="5999" value="0" step="1">
+      <div class="actions"><button id="play">Play</button><button id="reset">Reset view</button></div>
+      <div class="receipt"><span id="status" role="status">Preparing scene</span><code></code></div>
+    </aside>
+  </main>
+</body>
+</html>

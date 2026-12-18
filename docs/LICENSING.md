@@ -1,0 +1,15 @@
+# Licensing checklist
+
+Foundry’s original source is distributed under the [Apache License 2.0](../LICENSE). The current library uses standard JavaScript APIs with no runtime packages. Its sole direct development dependency is TypeScript. The demonstration uses browser WebGL 2 and original procedural geometry.
+
+### Adding an engine
+
+1. Record the exact upstream commit, source of binaries, dependencies, build flags and disabled features. Verify the terms of each distributed file and any bundled models, textures, fonts and sample assets. Package metadata alone is insufficient.
+2. Review source notices for included headers and statically linked or runtime-loaded code. Distinguish build tools from resulting binaries. List required attribution, licence texts, applicable notices, modifications and any source obligations.
+3. Keep adapter interfaces independently implementable. Avoid importing editor code, executable scripts or host policy into the core. A process boundary alone cannot determine whether a distribution is compliant.
+4. Before distributing a worker, inventory the actual release artifact and have any uncertain terms reviewed. Record a decision and evidence. An unresolved component remains unavailable in a permissive-only build.
+5. Repeat on version changes and changes to the dependency graph. Shipping a package, binding a platform SDK and distributing a standalone application each require their own checks.
+
+### Candidate renderer
+
+[Standalone Cycles](https://www.cycles-renderer.org/) advertises Apache-2.0 licensing. At [the inspected revision](https://github.com/blender/cycles/tree/21981b16bd43ffe5012c689155d9c470d7ab811c), the [CPU code](https://github.com/blender/cycles/blob/21981b16bd43ffe5012c689155d9c470d7ab811c/src/util/atomic.h) includes [a bundled header](https://github.com/blender/cycles/blob/21981b16bd43ffe5012c689155d9c470d7ab811c/third_party/atomic/atomic_ops.h) with mixed notices. Seek upstream clarification and review the exact build before any distribution decision. This is a pending investigation. No third-party renderer is included or required.

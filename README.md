@@ -1,0 +1,51 @@
+# Foundry
+
+Foundry is a small TypeScript library for editing 3D scenes and sampling animation. It runs in a browser or Node.js with no runtime dependencies.
+
+Change a finish, move a pivot or replace a clip. A transaction checks the scene it started from and proposes a new revision. A renderer can sample that revision at any time without asking an AI model to recreate the object.
+
+![Balance, an editable mechanical sculpture with a copper counterweight, playback controls and three finishes](docs/balance.png)
+
+## Try the sculpture
+
+Use Node.js 22 or newer and npm.
+
+```sh
+git clone https://github.com/Revinous/Foundry.git
+cd Foundry
+npm ci --ignore-scripts
+npm test
+npm run demo
+```
+
+Open the local address printed by the server. Drag the sculpture or use the arrow keys, pause the swing, scrub the timeline and switch finishes. The browser remembers the selected finish locally. The demo requires WebGL 2 and honors reduced motion. Stop the server with Ctrl+C.
+
+For a headless example, run `npm run example`. It changes the counterweight finish, serializes and reopens the scene, verifies the digest and measures the counterweight’s travel while the base stays fixed.
+
+## Sample a scene
+
+Run this from the repository after `npm run build`.
+
+```js
+import { compileSampler, sceneDigest } from "@revinous/foundry";
+import { balance } from "./examples/balance.mjs";
+
+const scene = balance();
+const at = compileSampler(scene, "rock");
+const weight = at(1500).nodes.find(node => node.id === "weight");
+console.log(await sceneDigest(scene), weight.worldMatrix);
+```
+
+## Scope
+
+This is the first development snapshot. It includes an editable scene format, indexed meshes, material bindings, hierarchy, revision checks and transform animation. The sample viewer renders the included fixture. General-purpose importing, engine workers, offline rendering and installed client integration are future work. The npm package is unpublished.
+
+Syncore is the first intended consumer. Its private orchestration, storage, model access and acceptance policies stay in the host. Foundry can also be used on its own.
+
+- [Scene format and API](docs/FORMAT.md)
+- [Implementation runbook and acceptance criteria](docs/IMPLEMENTATION.md)
+- [Verification status](docs/STATUS.md)
+- [Contribution guide](CONTRIBUTING.md)
+- [Licensing checklist](docs/LICENSING.md)
+
+Licensed under [Apache 2.0](LICENSE).
