@@ -62,7 +62,8 @@ function table(value: unknown, path: string, required: string[], optional: strin
   let i = 0;
   for (const item of list(value, path)) {
     const label = path + "[" + i++ + "]";
-    const row = record(item, label, ["id", ...required], optional);
+    const row = record(item, label, ["id", ...required], ["name", ...optional]);
+    if (row.name !== undefined) check(typeof row.name === "string", label + ".name", "invalid name");
     const id = identifier(row.id, label + ".id");
     check(!rows.has(id), label, "duplicate ID " + id);
     rows.set(id, row);
@@ -85,6 +86,35 @@ function mesh(row: Row, path: string) {
     check(typeof x === "number" && Number.isInteger(x) && x >= 0 && x < p.length / 3,
       path + ".indices", "invalid vertex index");
   }
+}
+
+// Check the container without decoding pixels or executing an image loader.
+function validatePng(value: unknown, path: string) {
+  const data = list(value, path);
+  for (const x of data) check(typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 255, path, "expected bytes");
+  const bytes = Uint8Array.from(data as number[]);
+  const view = new DataView(bytes.buffer);
+  check(bytes.length >= 45 && [137,80,78,71,13,10,26,10].every((v,i) => bytes[i] === v), path, "expected PNG");
+  let pixels = false;
+  for (let i = 8; i + 12 <= bytes.length;) {
+    const size = view.getUint32(i), end = i + 12 + size;
+    check(end <= bytes.length, path, "truncated PNG");
+    const tag = String.fromCharCode(...bytes.subarray(i+4,i+8));
+    let crc = 0xffffffff;
+    for (const byte of bytes.subarray(i+4,end-4)) {
+      crc ^= byte;
+      for (let b = 0; b < 8; ++b) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+    check((~crc >>> 0) === view.getUint32(end-4), path, "PNG checksum mismatch");
+    if (i === 8) {
+      check(tag === "IHDR" && size === 13 && view.getUint32(16) && view.getUint32(20) &&
+        bytes[24] === 8 && bytes[25] === 2 && !bytes[26] && !bytes[27] && !bytes[28], path, "expected 8-bit RGB PNG");
+    } else if (tag === "IDAT") pixels ||= size > 0;
+    else if (tag === "IEND" && size === 0 && end === bytes.length && pixels) return;
+    else check(tag === "sRGB" && !pixels, path, "unsupported PNG chunk " + tag);
+    i = end;
+  }
+  throw new SceneError(path, "incomplete PNG");
 }
 
 function hierarchy(nodes: Map<string, Row>) {
@@ -135,7 +165,7 @@ export function validateScene(value: unknown): Scene {
   const doc = record(value, "scene", ["version", "units", "up", "nodes", "meshes", "materials", "clips"]);
   check(doc.version === 1 && doc.units === "m" && doc.up === "Y", "scene", "expected v1, metres, Y up");
   const meshes = table(doc.meshes, "meshes", ["positions", "indices"], ["normals", "uv"]);
-  const materials = table(doc.materials, "materials", ["baseColor", "metallic", "roughness"]);
+  const materials = table(doc.materials, "materials", ["baseColor", "metallic", "roughness"], ["baseColorPng"]);
   const nodes = table(doc.nodes, "nodes", ["parentId", "transform"], ["meshId", "materialId"]);
   const clips = table(doc.clips, "clips", ["durationMs", "loop", "tracks"]);
   for (const [id, item] of meshes) mesh(item, "meshes." + id);
@@ -144,6 +174,7 @@ export function validateScene(value: unknown): Scene {
     vector(item.baseColor, p + ".baseColor", "baseColor");
     factor(item.metallic, p + ".metallic");
     factor(item.roughness, p + ".roughness");
+    if (item.baseColorPng !== undefined) validatePng(item.baseColorPng, p + ".baseColorPng");
   }
   for (const [id, item] of nodes) {
     const p = "nodes." + id;
@@ -153,6 +184,8 @@ export function validateScene(value: unknown): Scene {
     if (item.meshId !== undefined || item.materialId !== undefined) {
       check(meshes.has(identifier(item.meshId, p + ".meshId")), p, "unknown mesh");
       check(materials.has(identifier(item.materialId, p + ".materialId")), p, "unknown material");
+      if (materials.get(item.materialId as string)!.baseColorPng)
+        check(meshes.get(item.meshId as string)!.uv, p, "textured mesh requires UVs");
     }
   }
   hierarchy(nodes);

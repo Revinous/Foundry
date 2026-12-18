@@ -36,9 +36,13 @@ const weight = at(1500).nodes.find(node => node.id === "weight");
 console.log(await sceneDigest(scene), weight.worldMatrix);
 ```
 
+## Round-trip a model
+
+After building, run `node tools/check-glb.mjs path/to/model.glb` to verify supported geometry, material bindings and sampled animation with the Khronos validator and Three.js. The check reads the file without overwriting it. See [GLB interchange and recovery](docs/GLB.md) for the archive API, precision limits and unsupported features.
+
 ## Scope
 
-This is the first development snapshot. It includes an editable scene format, indexed meshes, material bindings, hierarchy, revision checks and transform animation. The sample viewer renders the included fixture. General-purpose importing, engine workers, offline rendering and installed client integration are future work. The npm package is unpublished.
+This development snapshot includes an editable scene format, indexed meshes, material bindings, hierarchy, revision checks and transform animation with GLB 2.0 interchange. The sample viewer renders the included fixture. General-purpose importing, engine workers, offline rendering and installed client integration are future work. The npm package is unpublished.
 
 Syncore is the first intended consumer. Its private orchestration, storage, model access and acceptance policies stay in the host. Foundry can also be used on its own.
 

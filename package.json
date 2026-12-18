@@ -26,6 +26,9 @@
     "example": "npm run build && node examples/consumer.mjs"
   },
   "devDependencies": {
+    "gltf-validator": "2.0.0-dev.3.10",
+    "pngjs": "7.0.0",
+    "three": "0.187.0",
     "typescript": "5.9.3"
   }
 }

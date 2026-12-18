@@ -11,14 +11,17 @@ export interface Transform {
 
 export interface Material {
   readonly id: string;
+  readonly name?: string;
   /** Linear RGB. */
   readonly baseColor: Vec3;
+  readonly baseColorPng?: readonly number[];
   readonly metallic: number;
   readonly roughness: number;
 }
 
 export interface Mesh {
   readonly id: string;
+  readonly name?: string;
   readonly positions: readonly number[];
   readonly indices: readonly number[];
   readonly normals?: readonly number[];
@@ -27,6 +30,7 @@ export interface Mesh {
 
 export interface SceneNode {
   readonly id: string;
+  readonly name?: string;
   readonly parentId: string | null;
   readonly transform: Transform;
   readonly meshId?: string;
@@ -44,6 +48,7 @@ export type Track = Channel<"translation", Vec3> | Channel<"scale", Vec3> | Chan
 
 export interface Clip {
   readonly id: string;
+  readonly name?: string;
   readonly durationMs: number;
   readonly loop: boolean;
   readonly tracks: readonly Track[];

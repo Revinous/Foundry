@@ -53,6 +53,8 @@ A and B are the initial code slice. C and D follow the v1 contracts and can proc
 
 ### C · Interchange, source retention and loss accounting
 
+The [implemented profile and recovery procedure](GLB.md) defines supported features. See [verification status](STATUS.md) for the current scope.
+
 **Owner** — Format adapters. **Input** — Versioned scene plus original recipe bytes, each addressed by hash.
 
 - Define a manifest for original source, engine version, scene snapshot, persistent identity map and derived outputs. Keep source recipes even when runtime geometry is simplified. An imported scene must not silently claim editability in an unavailable source engine.

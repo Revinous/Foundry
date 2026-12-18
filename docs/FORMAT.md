@@ -11,10 +11,10 @@ Foundry takes plain JSON data. [Type declarations](../src/types.ts) define every
 
 ### Representation
 
-- IDs are case-sensitive ASCII strings. The first character is alphanumeric. Remaining characters can also contain period, hyphen or underscore. IDs are unique per table. Callers assign and retain IDs through edits. Names, array offsets and colors do not establish identity.
+- IDs are case-sensitive ASCII strings. The first character is alphanumeric. Remaining characters can also contain period, hyphen or underscore. IDs are unique per table. Callers assign and retain IDs through edits. An optional string `name` on any table row carries a display label. Names, array offsets and colors do not establish identity.
 - A node has an ID, a parent ID or null, and a local transform. A drawable node also references both a mesh and a material. A group omits both. Parent order is arbitrary. Several instances may reference the same mesh or finish. For a local override, add a material and replace just the intended node's material ID in a single transaction.
 - Each mesh contains flat XYZ positions and zero-based triangle indices. Optional normals are XYZ per vertex and optional UVs are pairs per vertex. Mesh validation checks layout and references. It does not certify topology, winding, normal length, clearance, watertightness or artistic quality.
-- Material properties are linear RGB base color, metallic and roughness. Components range from 0 to 1. The draft intentionally rejects fields it cannot carry, including texture references and emission.
+- Material properties are linear RGB base color, metallic and roughness. Components range from 0 to 1. An optional `baseColorPng` holds the bytes of an embedded opaque RGB PNG and requires UVs on all bound meshes. UVs use the glTF top-left origin. Emission, external references and other texture types are unsupported. See [interchange](GLB.md).
 - All numbers must be finite. Units are metres. Coordinates are right-handed with +Y up. Positive local scale is required. Quaternion order is XYZW with a unit-length tolerance of 0.000001.
 - World matrices are column-major. Apply to column vectors as `parentWorld × T(translation) × T(pivot) × R × S × T(-pivot)`. A child inherits all ancestor transforms. A pivot is in local coordinates.
 

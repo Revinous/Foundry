@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 const paths = new Map([
   ["/", "examples/index.html"],
   ...["balance.mjs", "demo.mjs", "view.mjs", "style.css"].map(f => ["/" + f, "examples/" + f]),
-  ...["animation.js", "edit.js", "index.js", "scene.js"].map(f => ["/dist/" + f, "dist/" + f]),
+  ...["animation.js", "edit.js", "index.js", "scene.js", "glb-binary.js", "glb-import.js", "glb-export.js", "archive.js"].map(f => ["/dist/" + f, "dist/" + f]),
 ]);
 const server = createServer(async (req, res) => {
   const file = paths.get(req.url);
