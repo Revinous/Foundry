@@ -40,9 +40,13 @@ console.log(await sceneDigest(scene), weight.worldMatrix);
 
 After building, run `node tools/check-glb.mjs path/to/model.glb` to verify supported geometry, material bindings and sampled animation with the Khronos validator and Three.js. The check reads the file without overwriting it. See [GLB interchange and recovery](docs/GLB.md) for the archive API, precision limits and unsupported features.
 
+## Create and revise geometry
+
+The [modeling adapters](docs/MODELING.md) support approved scene snapshots, local mesh resizing and strict solid generation using a separately supplied mmcad WebAssembly module. Use `node tools/check-modeler.mjs /path/to/forma.wasm` after building to exercise generation, one-component revision and motion retention.
+
 ## Scope
 
-This development snapshot includes an editable scene format, indexed meshes, material bindings, hierarchy, revision checks and transform animation with GLB 2.0 interchange. The viewport supports the same GLB profile as the library. Additional formats, engine workers, offline rendering and installed client integration are future work. The npm package is unpublished.
+This development snapshot includes an editable scene format, indexed meshes, material bindings, hierarchy, revision checks and transform animation with GLB 2.0 interchange. The viewport supports the same GLB profile as the library. Additional formats, offline rendering and installed client integration are future work. The npm package is unpublished.
 
 Syncore is the first intended consumer. Its private orchestration, storage, model access and acceptance policies stay in the host. Foundry can also be used on its own.
 

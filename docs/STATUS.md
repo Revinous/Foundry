@@ -9,11 +9,12 @@ Initial development snapshot · 18 December 2026
 | D · [Interactive viewport](VIEWER.md) | Three.js picking, materials, local GLB import/export, seek, motion verification and recovery in Chromium | Software WebGL on Windows. Host performance tiers remain unqualified |
 | H · First client contract | The example consumed the packed library in a separate empty directory. Reopening retained the edited digest. Counterweight vertical travel was 0.063562 m between opposite poses. The support stayed at 0.012 m | No production host connection or installed Syncore test |
 | C · [GLB interchange](GLB.md) | Independent validation, re-export, shared geometry, mirrored winding, pivot motion, textured assembly, malformed files and archive recovery | One-scene GLB subset. No external resources, skinning or engine reconstruction |
-| E, F, G, I | Planned in the [implementation runbook](IMPLEMENTATION.md) | No engine, provider, offline renderer, package publication or binary distribution |
+| E · [Modeling adapters](MODELING.md) | Scene adapter, strict mmcad Wasm worker, one-mesh revisions, archive recovery and isolation checks | Local engine supplied separately. No native tools or installed host test |
+| F, G, I | Planned in the [implementation runbook](IMPLEMENTATION.md) | No offline renderer, package publication or binary distribution |
 
 ## Local reproduction
 
-On Windows with Node 24.18.0, `npm ci --ignore-scripts`, `npm test` (28 passes) and `npm run example` succeeded. A local `npm pack` tarball was installed offline with scripts disabled. Copying the two example modules to the consumer directory and running `node consumer.mjs` reproduced the result. The illustrated balance is original procedural geometry. The sample does not demonstrate continuous clearance or mechanical feasibility.
+On Windows with Node 24.18.0, `npm ci --ignore-scripts`, `npm test` (35 passes) and `npm run example` succeeded. A local `npm pack` tarball was installed offline with scripts disabled. Copying the two example modules to the consumer directory and running `node consumer.mjs` reproduced the result. The illustrated balance is original procedural geometry. The sample does not demonstrate continuous clearance or mechanical feasibility.
 
 The [workflow](../.github/workflows/ci.yml) checks clean builds, tests and the consumer on Windows and Linux. Consult the run for a specific commit before claiming cross-platform results.
 
@@ -53,6 +54,23 @@ Each cell gives p50 / p95 across 30 requested frames after four warmups at 640 �
 
 The dense fox showed occasional frame stalls. The heap measurement includes the page and test harness. Submission times exclude GPU completion, and frame intervals include browser scheduling. The measurements do not predict installed hardware performance. No consumer tier budget has been agreed or enforced. No automatic detail reduction was applied.
 
+## Phase E verification
+
+The standard suite covers both concurrent and repeat delivery, changing inputs, unknown targets, shared geometry, tampering, stale bases, disabled capabilities and cancellation. A child process exited after writing the GLB and pending receipt and before publishing the outcome. Recovery marked it unknown without invoking the adapter again. A published result reopened independently through `reopenModel`.
+
+The separate `node tools/check-modeler.mjs /path/to/forma.wasm` check passed on Windows with Node 24.18.0 and the pinned mmcad module. It exercised deterministic solid generation, an animated arm edit, reserved names, external reference refusal, deadline, output and memory limits, cancellation and replay. CI runs the engine-independent tests. No third-party binary is fetched by the workflow.
+
+Additional local checks used the Phase C models. All candidate outputs passed independent GLB validation with zero errors or warnings. The viewer reopened the edited files, preserved selected component and material values, and saved byte-identical GLBs. Two independent runs of each strict creation recipe produced identical bytes.
+
+| Model | Observation |
+|---|---|
+| Fox | The previous diagnostic recipe failed strict mode. A separate repaired copy used finer body tessellation, separated coincident smile strokes and shifted the tail cut by 0.02 mm. That changed six meshes and retained 29 identities and seven finishes. A subsequent nose profile change altered only the nose. The strict assembly has 54,568 triangles. |
+| Sculpture | Strict creation reproduced the original 24 components and 11 finishes. A radius edit changed both the rocker and counterweight and was refused. A change to the counterweight face affected that mesh alone, moving the triangle count from 49,870 to 49,880. |
+| Sculpture with host motion | A separate copy used the saved 12-second rotation with compensating translation on seven moving parts. All 14 tracks and poses remained equal across the mmcad face edit. Three.js verification checked rest, 61 keys and 60 midpoints. These clips were supplied by the host. |
+| Original animated master | The scene adapter loaded the evaluated snapshot and increased the counterweight surface depth 3.5% around its local center. The other 12 meshes, 13 finishes, grain texture, both joints and four source tracks were preserved. All 122 pose checks passed. |
+
+In one local measurement, creation and revision took 3.70 and 4.72 seconds for the fox, 1.21 and 2.11 seconds for the static sculpture. Worker peak RSS was under 94 MiB. These timings include archive construction, exclude independent review, and depend on host and runtime. No model service, native Blender session, automatic animation generation or installed client was exercised.
+
 ## Next engineering gate
 
-Qualify performance budgets on consumer hardware. Continue with Phase E modeling adapters and isolated execution.
+Continue with Phase F motion authoring and validation. Consumer hardware budgets and engine distribution qualification remain open.

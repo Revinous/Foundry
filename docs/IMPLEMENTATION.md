@@ -79,6 +79,8 @@ See the [viewport adapter](VIEWER.md) and [local qualification results](STATUS.m
 
 ### E · Modeling adapters and isolated execution
 
+The [Node adapter contract](MODELING.md) describes execution, limits and recovery. See [verification status](STATUS.md) for reproducibility and remaining boundaries.
+
 **Owner** — Adapter and platform maintainers. **Input** — A declarative capability request, approved recipe and base revision.
 
 - Evaluate each engine against an independently versioned contract. Candidate roles include precision solids in mmcad, direct edits in Zender and procedural geometry or rigging in GeoMeshy. Enable only capabilities supported by the pinned version. A single engine is sufficient to start.
