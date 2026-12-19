@@ -140,6 +140,17 @@ The [Node adapter contract](MODELING.md) describes execution, limits and recover
 - Build with `npm run playground:build`. Serve `.playground` under a project subpath. Check component picking, code replay, motion edits, reset, download and reimport. Check controls at narrow widths and enlarged text.
 - Deploy only from verified main through GitHub Actions. Verify the live link in the README and repeat the browser checks. Revert a faulty deployment by reverting the responsible commit and passing the matrix again.
 
+### K · [Native geometry](GEOMETRY.md)
+
+**Owner** — Scene and modeling maintainers. Use plain recipes, immutable proposals and the existing archive and revision path. Keep geometry independent of clients, renderers, native binaries and external programs.
+
+- Build curves, transported sweeps, lofts, beveled extrusions and sampled constructive solids. Verify signed volume, winding, edge pairing and a through-hole. Fail unresolved or unsafe inputs explicitly.
+- Subdivide and deform a bound mesh, preserve UV continuity within indexed charts and regenerate normals. Reject ambiguous shared geometry. Keep the remainder of the scene intact.
+- Recover a design and an approved one-part revision from the modeling journal. Replaying either must reuse retained evidence. Confirm animation parity after GLB interchange.
+- Build Iris in the Playground from the recipe, edit a single blade, switch models, reset, export and reopen. Confirm edits to the existing sample models reproduce from code.
+
+**Boundary** — Native procedural modeling and editing. Exact mesh Boolean operations, authoring UV charts, global collision tests and installed client integration need separate qualification.
+
 ## Reproduction and evidence
 
 From a clean checkout run `npm ci --ignore-scripts`, `npm test`, `npm run example` and `npm run demo`. Inspect [current evidence](STATUS.md) before choosing work. Record failures even when a later attempt succeeds. A recommended evidence row contains the input hash, commit, host and tool versions, execution path, expected and observed effects, retained artifacts, failures, and next unverified boundary.

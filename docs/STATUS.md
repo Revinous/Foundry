@@ -14,10 +14,11 @@ Initial development snapshot · 18 December 2026
 | G · [Offline rendering](OFFLINE.md) | Matched OpenUSD and standalone scalar CPU tests on Windows, including two animation poses | Local diagnostic only. No production backend, GPU or distribution clearance |
 | I · [Distribution](RELEASE.md) | Frozen Phase C imports, dependency and notice checks, repeat packing, isolated offline install, typed imports and executable README examples | Local development packages only. No registry publication or engine distribution. |
 | J · [Playground](https://revinous.github.io/Foundry/) | Fox and kinetic sculpture GLBs validated independently, part edits, motion and code replay, reset and reimport | Browser editor, no hosted modeling worker or cloud storage. The sculpture uses the 24-part scene with a new 12-second hinge, separate from the original animated master. |
+| K · [Native geometry](GEOMETRY.md) | Creation, target-only revisions, reopen, modifier replay and a browser-built kinetic sculpture | Convex profiles and sampled Boolean primitives. Local library and Playground checks. No installed host qualification. |
 
 ## Local reproduction
 
-On Windows with Node 24.18.0, `npm ci --ignore-scripts`, `npm test` (50 passes) and `npm run example` succeeded. A local `npm pack` tarball was installed offline with scripts disabled. Copying the two example modules to the consumer directory and running `node consumer.mjs` reproduced the result. The illustrated balance is original procedural geometry. The sample does not demonstrate continuous clearance or mechanical feasibility.
+On Windows with Node 24.18.0, `npm ci --ignore-scripts`, `npm test` (56 passes) and `npm run example` succeeded. A local `npm pack` tarball was installed offline with scripts disabled. Copying the two example modules to the consumer directory and running `node consumer.mjs` reproduced the result. The illustrated balance is original procedural geometry. The sample does not demonstrate continuous clearance or mechanical feasibility.
 
 The [workflow](https://github.com/Revinous/Foundry/actions/workflows/ci.yml) checks clean builds, tests and the consumer on Windows and Linux. Consult the run for a specific commit before claiming cross-platform results.
 
@@ -97,6 +98,12 @@ Node 24.18.0 on Windows x64, local development tree based on d8a0b59. All 43 Nod
 Client shots used 800 × 600, zoom 1.13 for the fox and 1.2 for the kinetic poses. The public example used the 640 × 480 defaults. Wall time includes conversion, image, mask and receipt preparation, excluding the subsequent browser run. Pixel counts compare common foreground only. In the kinetic images the center of copper-colored pixels in the left 300 columns rose 63.45 px offline and 63.56 px interactively. The camera and revision matched across poses. No temporal denoising or continuous-motion claim.
 
 The first four-color card exposed a vertical UV inversion. Restoring top-origin PLY coordinates after USD conversion fixed it. The final calibration detected the expected red, green, blue and white quadrants. Against plain mean linear RGB near 0.59, tilting the normals yielded about 0.31 and changing only metallic yielded about 0.10. The red emission override added about 2.0 red. Removing the blocker exposed 831 receiver pixels with linear intensity differences above 0.025 in the initial passing run. The test also forced an unsupported device, killed an expired child and rejected publication of an expired job. Stale and invalid settings left the original editable.
+
+## Phase K verification
+
+Windows x64, Node 24.18.0, development tree based on 0f11ee2. Run `npm test` and follow [the inspector checks](VIEWER.md). The geometry cases verify positive signed volumes and paired edges, a cylinder cut through a box, a coarse grid that rejects an unresolved bore, and a finer grid that resolves it. The adapter rebuilt one animated Iris blade and retained the other 23 meshes, all materials, transforms and the clip. Reopening and retrying the same operation invoked the adapter zero additional times. The independent GLB check compared 194 poses. Code replay produced matching GLB bytes after a fox head edit and a sculpture counterweight edit.
+
+The local Chromium check exercised a rejected edit, Loop subdivision, taper and twist, gallery switching, restoration of the initial digest, GLB export and reimport with motion. Narrow checks used 390 CSS pixels at normal and 150% root text. These checks cover mechanics, not artistic scoring, manufacturing tolerances or host rollout.
 
 ## Next engineering gate
 

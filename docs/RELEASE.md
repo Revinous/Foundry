@@ -27,6 +27,7 @@ npm run release:check
 | Core and archives | ESM, TypeScript 5.9.3, draft scene v1 and original Phase C archive | Node 22 and 24 CI. Check a specific commit for results. |
 | GLB | [Self-contained GLB 2.0 profile](GLB.md), original and current writers | Unsupported features may require the original authoring tool. |
 | Viewer | Host supplies Three.js 0.187.0 with WebGL 2 | [Windows Chromium checks](STATUS.md). No general device performance guarantee. |
+| Native geometry | Browser and Node module, version 1 native design and adapter | [Geometry profile](GEOMETRY.md). No engine binary. |
 | Modeling | Node scene adapter with draft v1, optional pinned [mmcad 0.4.1](MODELING.md) | Actual Wasm qualification on Windows with Node 24 only. Engine excluded. |
 | Motion | Draft joints and clips, host events and checkpoints | Host owns delivery and persistence. |
 | Offline diagnostic | [Windows x64 CPU experiment](OFFLINE.md) | Source tools only. Runtimes and worker binaries excluded. |

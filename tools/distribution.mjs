@@ -13,14 +13,14 @@ export const notices = {
   "tools/offline/LTC-LICENSE.txt": "f66da1f6844009742b608aea4678915d3a41619c8d7a2fea8762c95b06d0032e",
 };
 
-const modules = "animation archive edit events glb-binary glb-export glb-import index joints motion-check scene types";
+const modules = "animation archive edit events glb-binary geometry geometry-core geometry-sections geometry-boolean glb-export glb-import index joints motion-check scene types";
 export const contents = [
   "LICENSE", "package.json", "README.md", "CONTRIBUTING.md",
   ...modules.split(" ").flatMap(s => ["dist/" + s + ".js", "dist/" + s + ".d.ts"]),
   ...["balance.mjs", "balance.d.mts", "consumer.mjs"].map(s => "examples/" + s),
   ...["three.mjs", "three.d.mts", "motion.mjs", "resources.mjs"].map(s => "viewer/" + s),
   ...["index.mjs", "index.d.mts", "mmcad.mjs", "scene.mjs", "worker.mjs"].map(s => "modeling/" + s),
-  ..."FORMAT GLB IMPLEMENTATION LICENSING MODELING MOTION OFFLINE RELEASE STATUS VIEWER".split(" ").map(s => "docs/" + s + ".md"),
+  ..."FORMAT GEOMETRY GLB IMPLEMENTATION LICENSING MODELING MOTION OFFLINE RELEASE STATUS VIEWER".split(" ").map(s => "docs/" + s + ".md"),
   "docs/foundry.svg", "docs/balance.png",
 ].sort();
 

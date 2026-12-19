@@ -35,6 +35,8 @@ Use a fresh approval entry with `capability: "revise"`, `target` equal to the se
 
 | Adapter | Capability | Approved input |
 |---|---|---|
+| `geometryAdapter(limits)` | create | UTF-8 [native design](GEOMETRY.md) JSON with recipes in place of mesh arrays. |
+| `geometryAdapter(limits)` | revise | UTF-8 JSON with `version: 1` and either `geometry` containing the replacement recipe with the original mesh ID and name, or `modifiers` applied in order to the approved mesh. |
 | `sceneAdapter()` | create | Canonical Foundry scene JSON. Loads existing geometry without running a program. |
 | `sceneAdapter()` | resize | JSON with positive XYZ `scale` and a local XYZ `center`. Rewrites positions and transforms normals by the inverse transpose. |
 | `mmcadAdapter(bytes)` | create | UTF-8 Forma-Pipe recipe. Strict scene evaluation with explicit finishes and full-scene GLB export. |
@@ -53,4 +55,4 @@ The `foundry-model-1` contract pins adapter name and version, source hash, asset
 - The host may override `timeoutMs` (30000), `memoryMiB` (256 for Wasm linear memory), `sourceBytes` (256 KiB) and `outputBytes` (32 MiB, also bounds the evaluation summary). The child uses a 96 MiB V8 old-space ceiling. The wall deadline kills the worker. CPU time and peak resident memory are measured, with no hard process-wide CPU or RSS quota. The isolation boundary for the model is the import-free Wasm instance. Arbitrary native tools, untrusted JavaScript adapters and multi-tenant hostile workloads are outside this profile.
 - Receipts record the module and upstream lock hashes, runtime versions, strict mode, resource measurements, output count and hashes, material count, preserved fields and clip channel inventory. Measurements are per worker process. Wall time includes host verification through archive creation. The in-process reference adapter reports no external worker usage.
 
-Only the local mmcad build profile in [the engine inventory](LICENSING.md) is enabled. Zender and GeoMeshy remain candidates for separate qualification. No engine binary ships in this repository.
+For external generation, only the local mmcad build profile in [the engine inventory](LICENSING.md) is enabled. Zender and GeoMeshy remain candidates for separate qualification. No engine binary ships in this repository.

@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { createArchive, openArchive, parseScene, serializeScene } from "../dist/index.js";
 import { fields, propose, requireThat } from "./scene.mjs";
 
-export { sceneAdapter } from "./scene.mjs";
+export { sceneAdapter, geometryAdapter } from "./scene.mjs";
 export { mmcadAdapter, mmcadVersion } from "./mmcad.mjs";
 const sha = (x) => createHash("sha256").update(x).digest("hex");
 const id = (x) => typeof x === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(x);

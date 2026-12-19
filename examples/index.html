@@ -21,12 +21,32 @@
       <nav aria-label="Sample models">
         <button data-model="fox"><svg viewBox="0 0 24 24"><path d="M3 4l6 4h6l6-4-2 12-7 5-7-5zM5 14l7 5 7-5M8 12h1m6 0h1"/></svg>Fox</button>
         <button data-model="kinetic"><svg viewBox="0 0 24 24"><path d="M4 20h16M12 20V6M2 13Q10 1 19 8"/><circle cx="18" cy="10" r="4"/></svg>Kinetic</button>
+        <button data-model="iris"><svg viewBox="0 0 24 24"><path d="M12 20C3 18 3 8 6 4c0 5 10 6 6 16zm0 0C23 18 21 8 19 4c-2 5-9 7-7 16zM9 7l3-5 3 5"/></svg>Iris</button>
         <button data-model="balance" id="sample"><svg viewBox="0 0 24 24"><path d="M3 10l18-5M12 8v12m-6 0h12"/><circle cx="6" cy="12" r="3"/></svg>Balance</button>
       </nav>
       <button id="open">Open GLB</button>
       <button id="export" class="accent" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save GLB</button>
       <input hidden type="file" id="file" accept=".glb,.json" />
     </header>
+    <dialog id="shape-editor" aria-labelledby="shape-title">
+      <form id="shape-form">
+        <div class="row"><h2 id="shape-title">Shape</h2><button type="button" id="close-shape">Close</button></div>
+        <p>Build from the original mesh each time. Angles are in degrees around the local axes.</p>
+        <div class="fields">
+          <label>Subdivision<select id="subdivision">
+            <option value="none">Original</option>
+            <option value="linear">Linear ×4</option>
+            <option value="loop">Loop ×4</option>
+          </select></label>
+          <label>Top scale<input type="number" id="taper" step="any" required /></label>
+          <label>Bend<input type="number" id="bend" step="any" required /></label>
+          <label>Twist<input type="number" id="twist" step="any" required /></label>
+        </div>
+        <p id="shape-problem" role="alert"></p>
+        <div class="row"><button type="button" id="shape-defaults">Reset values</button>
+          <button class="accent" id="apply-shape">Apply shape</button></div>
+      </form>
+    </dialog>
     <dialog id="source" aria-labelledby="source-title">
       <div class="row"><h2 id="source-title">Replay in JavaScript</h2><button id="dismiss">Close</button></div>
       <p>Use the original scene as input. As you edit, this example updates to reproduce your changes.</p>
@@ -137,6 +157,7 @@
           <h1 id="component">Choose a component</h1>
           <p id="identity"></p>
           <div class="row actions">
+            <button id="shape" disabled>Shape</button>
             <button id="focus" disabled>Focus</button
             ><button id="isolate" aria-pressed="false" disabled>Isolate</button>
           </div>

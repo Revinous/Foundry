@@ -17,6 +17,8 @@ Launch the [Playground](https://revinous.github.io/Foundry/) in a modern browser
 
 The list contains drawable components. Display names can repeat. The ID below the name distinguishes instances. Material colors are sRGB previews of linear factors. Exact numeric factors are available in tooltips. Lighting changes affect the view. Click the color swatch or adjust the metallic and roughness sliders to edit the selected part. If other parts share that material, the first edit detaches a copy. Balance also has three quick presets for its counterweight.
 
+**Shape** opens the [native geometry editor](GEOMETRY.md) on a selected mesh. The Iris example builds from a procedural recipe. Other models retain their original mesh as the starting point. The editor disables shape edits on shared geometry to prevent accidental changes to other components.
+
 **Code** produces a JavaScript replay function. Supply the same original scene that was open before your edits. For the public examples, the source repository includes the [two compressed GLBs](https://github.com/Revinous/Foundry/tree/main/examples/models) and [Balance generator](../examples/balance.mjs). Decompress the GLB before calling `importGLB(bytes).scene`. The snippet describes scene changes and samples the current time. It excludes editor-only settings such as camera position and lights.
 
 Imported clips start paused. Static files offer motion authoring. Animated gallery models start paused under reduced motion. Select a clip when several are present. Low and High seek the most widely separated sampled positions along one axis of a moving vertex. See the tooltips for the part, axis and times. These are sampled observations, with no continuous-extrema guarantee.

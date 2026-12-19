@@ -10,10 +10,10 @@ const source = {
   "three.core.js": "node_modules/three/build/three.core.js",
 };
 for (const file of ["three.mjs", "resources.mjs", "motion.mjs"]) source["viewer/" + file] = "viewer/" + file;
-for (const file of ["balance.mjs", "playground.mjs", "demo.mjs", "author.mjs", "style.css", "mark.svg"])
+for (const file of ["balance.mjs", "iris.mjs", "playground.mjs", "demo.mjs", "author.mjs", "style.css", "mark.svg"])
   source[file] = "examples/" + file;
 for (const file of Object.keys(modelFiles)) source[file.slice("examples/".length)] = file;
-for (const file of "animation joints motion-check events edit index scene glb-binary glb-import glb-export archive".split(" "))
+for (const file of "animation joints motion-check events edit index scene glb-binary geometry geometry-core geometry-sections geometry-boolean glb-import glb-export archive".split(" "))
   source["dist/" + file + ".js"] = "dist/" + file + ".js";
 
 export async function siteFile(path, hosted = false) {

@@ -93,7 +93,13 @@ try {
     import assert from "node:assert/strict";
     import { importGLB } from "@revinous/foundry";
     import { readFileSync } from "node:fs";
-    import { sceneAdapter } from "@revinous/foundry/modeling";
+    import { sceneAdapter, geometryAdapter } from "@revinous/foundry/modeling";
+    import { buildGeometry } from "@revinous/foundry/geometry";
+    const block = buildGeometry({ id: "body", shape: {
+      kind: "extrude", profile: [[0,0], [1,0], [0,1]], height: 1
+    } });
+    assert.equal(block.indices.length, 24);
+    assert.deepEqual(geometryAdapter().capabilities, ["create", "revise"]);
     import { createViewport } from "@revinous/foundry/viewer";
     assert.equal(typeof createViewport, "function");
     assert.deepEqual(sceneAdapter().capabilities, ["create", "resize"]);

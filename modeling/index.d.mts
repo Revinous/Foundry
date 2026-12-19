@@ -40,6 +40,7 @@ export function createModeler(options: {
 export function reopenModel(directory: string, operation: string): Promise<Result & {
   original: Uint8Array; source: Archive["manifest"]["source"];
 }>;
+export function geometryAdapter(options?: import("../dist/geometry.js").GeometryBudget): Adapter;
 export function sceneAdapter(): Adapter;
 export const mmcadVersion: Readonly<{ version: string; commit: string; sha256: string; cargoLock: string }>;
 export function mmcadAdapter(bytes: Uint8Array, limits?: {

@@ -1,3 +1,6 @@
+import { iris } from "./iris.mjs";
+import { buildDesign, modifyGeometry } from "./dist/geometry.js";
+import { authorMotion } from "./dist/index.js";
 import { gallery, finishChanges, readModel, sceneCode } from "./playground.mjs";
 import * as T from "./three.module.js";
 import { editMotion } from "./author.mjs";
@@ -19,7 +22,9 @@ const canvas = $("canvas"),
   play = $("#play");
 const palette = { copper: [0.83, 0.25, 0.09], jade: [0.035, 0.46, 0.31], cobalt: [0.045, 0.15, 0.86] };
 const scenes = new Map();
-let currentKey, original;
+let currentKey,
+  original,
+  shapes = new Map();
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 let view,
   scene,
@@ -165,6 +170,9 @@ function inspect() {
   $("#identity").textContent = n
     ? n.id + " · " + (meshes.get(n.meshId).indices.length / 3).toLocaleString() + " triangles"
     : "Pick a surface or choose from the list.";
+  const shared = n && parts.some((other) => other !== n && n.meshId === other.meshId);
+  $("#shape").disabled = !n || shared;
+  $("#shape").title = shared ? "Shared geometry requires a separate binding" : "Edit mesh geometry";
   $("#focus").disabled = $("#isolate").disabled = $("#clear").disabled = !n;
   $("#isolate").setAttribute("aria-pressed", String(isolated));
   $("#material").hidden = !n;
@@ -185,8 +193,7 @@ function inspect() {
     }
   }
   for (const b of $("#parts").children) b.setAttribute("aria-pressed", String(b.dataset.id === selected));
-  for (const b of document.querySelectorAll(".swatch"))
-    b.setAttribute("aria-pressed", String(active === b.id));
+  for (const b of document.querySelectorAll(".swatch")) b.setAttribute("aria-pressed", String(active === b.id));
 }
 function stored() {
   try {
@@ -363,12 +370,13 @@ async function load(next, title, key, edit = false, authoredId) {
   currentKey = key;
   if (!edit) {
     original = scenes.get(key)?.original ?? next;
+    shapes = scenes.get(key)?.shapes ?? new Map();
     frameSample();
   }
   materials = new Map(next.materials.map((m) => [m.id, m]));
   meshes = new Map(next.meshes.map((m) => [m.id, m]));
   parts = next.nodes.filter((n) => n.meshId);
-  let selected = edit ? view.state.selected : gallery[key]?.selected ?? null;
+  let selected = edit ? view.state.selected : (gallery[key]?.selected ?? null);
   if (!edit)
     try {
       selected = localStorage.getItem("foundry.selection." + hash) ?? selected;
@@ -376,12 +384,16 @@ async function load(next, title, key, edit = false, authoredId) {
   if (!view.show(undefined, { selected: selected || null })) return false;
   $("#title").textContent = title;
   if (key) {
-    scenes.set(key, { original, scene });
-    active = Object.keys(palette).find(k => JSON.stringify(palette[k]) ===
-      JSON.stringify(materials.get("copper")?.baseColor));
+    scenes.set(key, { original, scene, shapes });
+    active = Object.keys(palette).find(
+      (k) => JSON.stringify(palette[k]) === JSON.stringify(materials.get("copper")?.baseColor),
+    );
   }
-  $("#stats").textContent = parts.length + " parts   ·   " +
-    next.meshes.reduce((s, m) => s + m.indices.length / 3, 0).toLocaleString() + " triangles";
+  $("#stats").textContent =
+    parts.length +
+    " parts   ·   " +
+    next.meshes.reduce((s, m) => s + m.indices.length / 3, 0).toLocaleString() +
+    " triangles";
   for (const button of document.querySelectorAll("[data-model]"))
     button.setAttribute("aria-pressed", String(key === button.dataset.model));
   $("#restore").disabled = $("#code").disabled = false;
@@ -417,6 +429,7 @@ async function transaction(work) {
 }
 async function example(key) {
   if (scenes.has(key)) return load(scenes.get(key).scene, gallery[key].title, key);
+  if (key === "iris") return load(iris({ buildDesign, authorMotion }), gallery.iris.title, key);
   if (key !== "balance") {
     const next = importGLB(await readModel(key)).scene;
     return load(next, gallery[key].title, key);
@@ -438,16 +451,20 @@ async function example(key) {
 }
 for (const button of document.querySelectorAll("[data-model]"))
   button.onclick = () => transaction(() => example(button.dataset.model));
-$("#restore").onclick = () => transaction(async () => {
-  if (!original) return;
-  if (await load(original, $("#title").textContent, currentKey)) {
-    if (currentKey === "balance") {
-      active = "copper";
-      try { localStorage.removeItem("foundry.balance.v1"); } catch {}
+$("#restore").onclick = () =>
+  transaction(async () => {
+    if (!original) return;
+    if (await load(original, $("#title").textContent, currentKey)) {
+      shapes.clear();
+      if (currentKey === "balance") {
+        active = "copper";
+        try {
+          localStorage.removeItem("foundry.balance.v1");
+        } catch {}
+      }
+      select(gallery[currentKey]?.selected ?? null);
     }
-    select(gallery[currentKey]?.selected ?? null);
-  }
-});
+  });
 function changeFinish(patch) {
   transaction(async () => {
     const edits = finishChanges(scene, view.state.selected, patch);
@@ -455,15 +472,67 @@ function changeFinish(patch) {
     await load(next.scene, $("#title").textContent, currentKey, true);
   });
 }
-$("#color").onchange = e => changeFinish({ baseColor: new T.Color(e.target.value).toArray() });
-for (const [key, output] of [["metallic", "#metal"], ["roughness", "#rough"]]) {
+$("#color").onchange = (e) => changeFinish({ baseColor: new T.Color(e.target.value).toArray() });
+for (const [key, output] of [
+  ["metallic", "#metal"],
+  ["roughness", "#rough"],
+]) {
   const input = $("#" + key);
-  input.oninput = () => $(output).textContent = input.value;
+  input.oninput = () => ($(output).textContent = input.value);
   input.onchange = () => changeFinish({ [key]: +input.value });
 }
+$("#shape").onclick = () => {
+  if (busy) return;
+  playback(false);
+  const node = parts.find((n) => n.id === view.state.selected);
+  const mesh = original.meshes.find((m) => m.id === node.meshId);
+  const dialog = $("#shape-editor");
+  const radians = Math.PI / 180;
+  function fill(stack) {
+    const get = (kind) => stack.find((op) => op.kind === kind);
+    $("#subdivision").value = get("subdivide")?.scheme ?? "none";
+    $("#taper").value = get("taper")?.factor ?? 1;
+    for (const kind of ["bend", "twist"]) $("#" + kind).value = (get(kind)?.radians ?? 0) / radians;
+    $("#shape-problem").textContent = "";
+  }
+  fill(shapes.get(mesh.id) ?? []);
+  $("#shape-title").textContent = "Shape · " + label(node);
+  $("#close-shape").onclick = () => dialog.close();
+  $("#shape-defaults").onclick = () => fill([]);
+  $("#shape-form").onsubmit = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    await transaction(async () => {
+      try {
+        const stack = [];
+        const scheme = $("#subdivision").value;
+        if (scheme !== "none") stack.push({ kind: "subdivide", scheme, levels: 1 });
+        const factor = +$("#taper").value;
+        if (factor !== 1) stack.push({ kind: "taper", factor });
+        for (const kind of ["bend", "twist"]) {
+          const degrees = +$("#" + kind).value;
+          if (degrees) stack.push({ kind, radians: degrees * radians });
+        }
+        const value = stack.length ? modifyGeometry(mesh, stack) : mesh;
+        const next = await applyEdits(scene, {
+          base: digest,
+          edits: [{ op: "replace", table: "meshes", value }],
+        });
+        if (await load(next.scene, $("#title").textContent, currentKey, true)) {
+          if (stack.length) shapes.set(mesh.id, stack);
+          else shapes.delete(mesh.id);
+          dialog.close();
+        } else $("#shape-problem").textContent = "Could not preview this edit.";
+      } catch (err) {
+        $("#shape-problem").textContent = err.message;
+      }
+    });
+  };
+  dialog.showModal();
+};
 $("#code").onclick = () => {
   playback(false);
-  $("#snippet").textContent = sceneCode(original, scene, clip, time);
+  $("#snippet").textContent = sceneCode(original, scene, clip, time, shapes);
   $("#copy").textContent = "Copy code";
   $("#source").showModal();
 };

@@ -119,6 +119,43 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as scratch:
     p.goto(url)
     p.wait_for_selector('#copper[aria-pressed="true"]')
     p.set_viewport_size({"width": 1280, "height": 850})
+    p.click('[data-model="iris"]')
+    expect(p.locator("#title")).to_have_text("Iris")
+    expect(p.locator("#count")).to_have_text("24")
+    start = p.inner_text("footer code")
+    p.click("#shape")
+    p.fill("#taper", "0")
+    p.click("#apply-shape")
+    expect(p.locator("#shape-problem")).to_contain_text("positive")
+    assert p.inner_text("footer code") == start
+    p.fill("#taper", "1.35")
+    p.fill("#twist", "30")
+    p.select_option("#subdivision", "loop")
+    p.click("#apply-shape")
+    expect(p.locator("#shape-editor")).to_be_hidden()
+    changed = p.inner_text("footer code")
+    assert changed != start
+    p.click("#code")
+    expect(p.locator("#snippet")).to_contain_text("modifyGeometry")
+    p.click("#dismiss")
+    with p.expect_download() as edited:
+        p.click("#export")
+    sculpture = Path(scratch) / "iris.glb"
+    edited.value.save_as(sculpture)
+    p.click('[data-model="kinetic"]')
+    expect(p.locator("#title")).to_have_text("Kinetic Sculpture")
+    p.click('[data-model="iris"]')
+    expect(p.locator("footer code")).to_have_text(changed)
+    p.click("#shape")
+    expect(p.locator("#subdivision")).to_have_value("loop")
+    p.click("#shape-defaults")
+    p.click("#apply-shape")
+    expect(p.locator("footer code")).to_have_text(start)
+    p.set_input_files("#file", sculpture)
+    expect(p.locator("#title")).to_have_text("iris.glb")
+    expect(p.locator("#clip")).to_have_value("bloom")
+    p.click('[data-model="balance"]')
+    expect(p.locator("#title")).to_have_text("Balance")
     p.evaluate("""() => {
       const i=document.createElement('input');
       i.type='file';i.multiple=true;i.id='models';document.body.append(i);

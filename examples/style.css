@@ -634,3 +634,12 @@ body {container-type:inline-size}
   header button {font-size:.75rem}
   .workspace {grid-template-rows: max(22rem, 58dvh) auto}
 }
+
+#shape-form, #shape-form label {display:grid; gap:.8rem; min-width:0}
+#shape-form :is(input,select) {min-width:0; width:100%; background:#111316; border:1px solid #42464d; border-radius:.45rem; padding:.5rem}
+#shape-form label {font-size:.84rem;gap:.3rem;}
+#shape-title {overflow-wrap:anywhere}
+#shape-problem {color:var(--accent)}
+#shape-problem:empty {display:none}
+@media (max-width: 31rem) {nav svg {display:none}}
+@container (max-width: 22rem) {nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}

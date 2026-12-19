@@ -1,3 +1,4 @@
+import { buildDesign, buildGeometry, modifyGeometry } from "../dist/geometry.js";
 import { isDeepStrictEqual as equal } from "node:util";
 import { applyEdits, parseScene, validateScene } from "../dist/index.js";
 
@@ -53,6 +54,29 @@ export async function propose(before, base, target, candidate) {
     edits: [{ op: "replace", table: "meshes", value: next }],
   });
   return revision.scene;
+}
+
+// A native recipe never grants execution or selects its own target.
+export function geometryAdapter(options = {}) {
+  const limits = structuredClone(options);
+  return {
+    name: "foundry-geometry",
+    version: "1",
+    capabilities: ["create", "revise"],
+    async evaluate(bytes, { scene, target, capability }) {
+      const request = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+      if (capability === "create") return { scene: buildDesign(request, limits) };
+      requireThat(capability === "revise" && request.version === 1, "Expected revision v1");
+      const mesh = binding(scene, target);
+      const rebuild = Object.hasOwn(request, "geometry");
+      fields(request, ["version", rebuild ? "geometry" : "modifiers"]);
+      const next = rebuild
+        ? buildGeometry(request.geometry, limits)
+        : modifyGeometry(mesh, request.modifiers, limits);
+      requireThat(next.id === mesh.id && next.name === mesh.name, "Mesh identity changed");
+      return { scene: { ...scene, meshes: scene.meshes.map(m => m === mesh ? next : m) } };
+    },
+  };
 }
 
 // A non-executing reference adapter for approved snapshots and local mesh edits.

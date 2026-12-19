@@ -18,6 +18,10 @@
       "types": "./viewer/three.d.mts",
       "import": "./viewer/three.mjs"
     },
+    "./geometry": {
+      "types": "./dist/geometry.d.ts",
+      "import": "./dist/geometry.js"
+    },
     "./modeling": {
       "types": "./modeling/index.d.mts",
       "import": "./modeling/index.mjs"

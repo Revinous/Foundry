@@ -26,6 +26,12 @@ Pick a model. No installation or account required.
 
 **Code** shows the JavaScript to replay your changes on the original scene. **Save GLB** downloads your version. **Reset model** restores the starting point. Local files open in your browser and stay on your device.
 
+## Build a model from scratch
+
+The [native geometry module](docs/GEOMETRY.md) turns curves and profile sections into editable meshes. Sweep a blade along a Bézier curve, bevel a base, cut a hole or twist a single part. Use it in Node.js or a browser without installing a modeling engine.
+
+In the local inspector select **Iris** to see a 24-part sculpture built from a recipe. Select a blade, click **Shape** and change its taper. The other blades keep their original geometry as the assembly moves.
+
 ## Run the inspector locally
 
 Use Node.js 22 or 24, npm and a browser with WebGL 2.
