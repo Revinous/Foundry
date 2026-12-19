@@ -22,6 +22,8 @@ Pick a model. No installation or account required.
 | --- | --- |
 | [Porcelain Fox](https://revinous.github.io/Foundry/#fox) | Select **Head**, click its color swatch and change the glaze. The body keeps its original color. |
 | [Kinetic Sculpture](https://revinous.github.io/Foundry/#kinetic) | Scrub the 12-second swing. Open **Motion**, change the easing and watch the arm move around the bearing. |
+| [Iris](https://revinous.github.io/Foundry/#iris) | Open **Shape** on the selected blade. Set **Twist** to 30°, click **Apply shape** and scrub the animation. |
+| [Mochi](https://revinous.github.io/Foundry/#mochi) | Choose **Sculpt**, drag across the rabbit’s forehead and release. Try **Undo**, then switch to **Grain** for texture. |
 | [Balance](https://revinous.github.io/Foundry/#balance) | Switch the counterweight between copper, jade and cobalt while it rocks. |
 
 **Code** shows the JavaScript to replay your changes on the original scene. **Save GLB** downloads your version. **Reset model** restores the starting point. Local files open in your browser and stay on your device.
@@ -30,9 +32,7 @@ Pick a model. No installation or account required.
 
 The [native geometry module](docs/GEOMETRY.md) turns curves and profile sections into editable meshes. Sweep a blade along a Bézier curve, bevel a base, cut a hole or twist a single part. Use it in Node.js or a browser without installing a modeling engine.
 
-Try **Mochi** in the local inspector. Select **Sculpt** and draw on the moon rabbit’s forehead. Add fine grain, mirror a stroke or refine just one patch. **Code** gives you the [replayable brush recipe](docs/GEOMETRY.md#organic-shapes-and-brushes). **Save GLB** keeps the finished mesh.
-
-In the local inspector select **Iris** to see a 24-part sculpture built from a recipe. Select a blade, click **Shape** and change its taper. The other blades keep their original geometry as the assembly moves.
+Explore the source for [Iris’s 24 moving and fixed parts](examples/iris.mjs) or [Mochi’s blended shapes](examples/mochi.mjs). In the Playground, mirror a stroke or refine just one patch, then open **Code** to see the [replayable brush recipe](docs/GEOMETRY.md#organic-shapes-and-brushes).
 
 ## Run the inspector locally
 
