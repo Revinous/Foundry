@@ -34,6 +34,10 @@ export async function buildModel(T, scene, revision) {
           color: new T.Color(...m.baseColor),
           metalness: m.metallic,
           roughness: m.roughness,
+          emissive: new T.Color(...(m.emission ?? [0,0,0])),
+          opacity: m.opacity ?? 1,
+          transparent: (m.opacity ?? 1) < 1,
+          depthWrite: (m.opacity ?? 1) === 1,
         }),
       );
       if (m.baseColorPng) {
@@ -56,7 +60,7 @@ export async function buildModel(T, scene, revision) {
       const mesh = new T.Mesh(meshes.get(node.meshId), finishes.get(node.materialId));
       mesh.userData.id = node.id;
       mesh.matrixAutoUpdate = false;
-      mesh.castShadow = true;
+      mesh.castShadow = !mesh.material.transparent;
       mesh.receiveShadow = true;
       parts.set(node.id, mesh);
       root.add(mesh);

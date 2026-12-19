@@ -1,5 +1,22 @@
 import type { Archive, Scene } from "../dist/index.js";
 
+import type { Approval, inspectStudio } from "../dist/studio.js";
+export const criteria: readonly ["purpose","connectivity","physical","functionality","visual","interaction","animation","completeness"];
+export interface StudioReview {
+  receipt:string; score:number; findings:string; binding:string;
+  checks: Partial<Record<(typeof criteria)[number], {status:"pass"|"fail"|"unknown"; evidence:string}>>;
+}
+export interface Study { run:string; source:string; scene:string; glb:string; binding:string; review:StudioReview; edit:string|null }
+type Inspection = Awaited<ReturnType<typeof inspectStudio>>;
+type Scope=Omit<Approval,"source">;
+type Context={brief:string;images:Uint8Array;inspection:Inspection;signal?:AbortSignal};
+export function refineStudio(options:{
+  brief:string;directory:string;operation:string;source:unknown;minimum?:80|85;signal?:AbortSignal;scope:Scope;
+  render(input:{bytes:Uint8Array;inspection:Inspection;signal?:AbortSignal}):Promise<Uint8Array>;
+  review(input:Context&{binding:string}):Promise<StudioReview>;
+  admit(history:Study[]):Promise<boolean>;
+  propose(input:Context&{id:string;source:unknown;scope:Scope;feedback:Study[];instructions:string}):Promise<{patch:unknown;receipt:string}>;
+}):Promise<{source:unknown;reason:"paused"|"accepted"|"repeated";history:Study[];best:Study;outstanding:string[]}>;
 export type Binding =
   | { capability: "create"; base: null; target: null }
   | { capability: "resize" | "revise"; base: string; target: string };

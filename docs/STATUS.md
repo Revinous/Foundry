@@ -1,6 +1,6 @@
 # Verification status
 
-Initial development snapshot · 18 December 2026
+19 December 2026 · [Studio](STUDIO.md) adds topology editing, layered materials, offline stills, structured artist proposals and reviewed refinement. Two generated recipes and two targeted revisions survived export. Replaying frozen sheets retained the stronger draft in each case with no provider or capture calls on reopen. Weighted comparisons alone leave eight-check acceptance unverified. The opt-in host migration requires separate desktop qualification.
 
 | Area | Evidence | Boundary |
 |---|---|---|

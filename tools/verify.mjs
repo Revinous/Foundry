@@ -65,6 +65,8 @@ export async function verify(scene) {
       assert.deepEqual(body.material.color.toArray(), mat.baseColor);
       assert.equal(body.material.metalness, mat.metallic);
       assert.equal(body.material.roughness, mat.roughness);
+      assert.equal(body.material.opacity, mat.opacity ?? 1);
+      assert.deepEqual(body.material.emissive.toArray(), mat.emission ?? [0, 0, 0]);
       if (mat.baseColorPng) {
         assert.equal(body.material.map.flipY, false);
         assert.deepEqual(body.material.map.image.data, PNG.sync.read(Buffer.from(mat.baseColorPng)).data);

@@ -1,6 +1,6 @@
 {
   "name": "@revinous/foundry",
-  "version": "0.1.0-dev.1",
+  "version": "0.1.0-dev.2",
   "description": "Edit 3D scenes, animate parts and round-trip GLB files in TypeScript.",
   "license": "Apache-2.0",
   "type": "module",
@@ -17,6 +17,10 @@
     "./viewer": {
       "types": "./viewer/three.d.mts",
       "import": "./viewer/three.mjs"
+    },
+    "./studio": {
+      "types": "./dist/studio.d.ts",
+      "import": "./dist/studio.js"
     },
     "./geometry": {
       "types": "./dist/geometry.d.ts",

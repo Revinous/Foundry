@@ -18,6 +18,8 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
     panY: 0,
     exposure: 1,
     light: -0.75,
+    reflections: 1,
+    softness: 0.22,
     selected: null,
     isolated: false,
   });
@@ -84,6 +86,7 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
       .set(3 * Math.sin(p.light), 4, 3 * Math.cos(p.light))
       .multiplyScalar(r)
       .add(center);
+    model.root.environmentIntensity = p.reflections;
     renderer.toneMappingExposure = p.exposure;
     model.ground.visible = !p.isolated;
     for (const [id, obj] of model.parts) obj.visible = !p.isolated || id === p.selected;
@@ -269,6 +272,42 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
     return show(lastPose, { yaw, pitch, zoom, panX, panY, focus: null, isolated: false });
   }
 
+  // Jitter the area light and subpixel position. The user's canvas, pose and camera stay intact.
+  function still({width=1600,height=1200,samples=8,background="#222c39"}={}){
+    if(!current||failed||lost||disposed)throw Error("No renderable scene");
+    if(![width,height,samples].every(n=>Number.isSafeInteger(n)&&n>0)||width*height>16777216||samples>256||
+      Math.max(width,height)>renderer.capabilities.maxTextureSize||!/^#[0-9a-f]{6}$/i.test(background))throw Error("Invalid still settings");
+    const result=document.createElement("canvas");
+    result.width=width;result.height=height;
+    const ctx=result.getContext("2d"), {root,key,r}=current;
+    const before=root.background, oldW=surface.width,oldH=surface.height;
+    try{
+      renderer.setSize(width,height,false);
+      root.background=new T.Color(background);
+      place(current,prefs,width,height);
+      const center=key.position.clone();
+      for(let i=0;i<samples;i++){
+        const a=i*2.39996323, radius=samples>1?Math.sqrt((i+.5)/samples):0;
+        const u=radius*Math.cos(a),v=radius*Math.sin(a);
+        key.position.copy(center).addScaledVector(new T.Vector3(Math.cos(prefs.light)*u,v,-Math.sin(prefs.light)*u),r*4*prefs.softness);
+        camera.setViewOffset(width,height,u*.48,v*.48,width,height);
+        renderer.shadowMap.needsUpdate=true;
+        renderer.render(root,camera);
+        check();
+        ctx.globalAlpha=1/(i+1);
+        ctx.drawImage(surface,0,0);
+      }
+      return result;
+    }finally{
+      camera.clearViewOffset();
+      root.background=before;
+      renderer.setSize(oldW,oldH,false);
+      place(current,prefs,oldW,oldH);
+      renderer.shadowMap.needsUpdate=true;
+      renderer.render(root,camera);
+    }
+  }
+
   // Diagnostic only. Draw a second, depth-tested ID mask to exclude hidden parts.
   function capture(id, clip) {
     if (failed || !current?.parts.has(id) || lost || disposed) return { ok: false };
@@ -341,6 +380,7 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
     focus,
     reset,
     capture,
+    still,
     dispose,
     get state() {
       return structuredClone(prefs);

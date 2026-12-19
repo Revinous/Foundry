@@ -166,7 +166,7 @@ export function validateScene(value: unknown): Scene {
   const doc = record(value, "scene", ["version", "units", "up", "nodes", "meshes", "materials", "clips"]);
   check(doc.version === 1 && doc.units === "m" && doc.up === "Y", "scene", "expected v1, metres, Y up");
   const meshes = table(doc.meshes, "meshes", ["positions", "indices"], ["normals", "uv"]);
-  const materials = table(doc.materials, "materials", ["baseColor", "metallic", "roughness"], ["baseColorPng"]);
+  const materials = table(doc.materials, "materials", ["baseColor", "metallic", "roughness"], ["baseColorPng","opacity","emission"]);
   const nodes = table(doc.nodes, "nodes", ["parentId", "transform"], ["meshId", "materialId"]);
   const clips = table(doc.clips, "clips", ["durationMs", "loop", "tracks"], ["motion"]);
   for (const [id, item] of meshes) mesh(item, "meshes." + id);
@@ -175,6 +175,8 @@ export function validateScene(value: unknown): Scene {
     vector(item.baseColor, p + ".baseColor", "baseColor");
     factor(item.metallic, p + ".metallic");
     factor(item.roughness, p + ".roughness");
+    if(item.opacity!==undefined)factor(item.opacity,p+".opacity");
+    if(item.emission!==undefined)vector(item.emission,p+".emission","baseColor");
     if (item.baseColorPng !== undefined) validatePng(item.baseColorPng, p + ".baseColorPng");
   }
   for (const [id, item] of nodes) {

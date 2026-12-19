@@ -4,6 +4,8 @@
 
 # Foundry
 
+[Studio authoring guide](docs/STUDIO.md) · Build a model from data, direct edits at individual parts and keep a traceable history of independent reviews.
+
 **Give your app a 3D model it can keep editing.** Change the finish of one part, move a hinge or play an animation when a job finishes. Foundry keeps the parts, materials and motion together in a versioned scene you can save, inspect and reopen.
 
 The TypeScript core runs in the browser and Node.js with **zero runtime dependencies**. Bring your own renderer or use the optional Three.js viewport.
@@ -53,7 +55,7 @@ Prefer a terminal? Run `npm run example` from the checkout to revise, reopen and
 
 ## Code examples
 
-The development package is available from source. In the checkout, run `npm run build` followed by `npm pack --ignore-scripts`. In a separate Node project, install the resulting file with `npm install --offline --ignore-scripts /path/to/revinous-foundry-0.1.0-dev.1.tgz`. There is no npm registry release yet.
+The development package is available from source. In the checkout, run `npm run build` followed by `npm pack --ignore-scripts`. In a separate Node project, install the resulting file with `npm install --offline --ignore-scripts /path/to/revinous-foundry-0.1.0-dev.2.tgz`. There is no npm registry release yet.
 
 Each example runs independently. Save one as `demo.mjs` and run `node demo.mjs`.
 

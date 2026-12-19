@@ -1,9 +1,11 @@
-import type { Vec3 } from "./types.js";
+import {meshField} from "./mesh-field.js";
+import type { Mesh, Vec3 } from "./types.js";
 import type { Budget, Surface } from "./geometry-core.js";
 import { add, sub, mul, cross, dot, positive, count, vector, reserve, edge } from "./geometry-core.js";
 import { check, record } from "./scene.js";
 
 export type Primitive = { center: Vec3 } & (
+  | {kind:"mesh";mesh:Mesh}
   | { kind: "ellipsoid"; radii: Vec3 }
   | { kind: "capsule"; halfAxis: Vec3; radius: number }
   | { kind: "sphere"; radius: number }
@@ -15,7 +17,7 @@ export type BooleanShape = {
   seed: Primitive;
   steps: readonly (
     | { op: "union" | "subtract" | "intersect"; solid: Primitive }
-    | { op: "blend"; solid: Primitive; width: number }
+    | { op: "blend" | "roundCut" | "roundIntersect"; solid: Primitive; width: number }
   )[];
   resolution: number;
 };
@@ -23,6 +25,11 @@ export type BooleanShape = {
 function primitive(s: Primitive) {
   vector(s.center);
   const [x, y, z] = s.center;
+  if(s.kind==="mesh"){
+    record(s,"mesh",["kind","mesh","center"]);
+    const field=meshField(s.mesh);
+    return {half:field.half,distance:(a:number,b:number,c:number)=>field.distance(a-x,b-y,c-z)};
+  }
   if (s.kind === "ellipsoid") {
     record(s, "ellipsoid", ["kind", "center", "radii"]);
     vector(s.radii);
@@ -95,15 +102,16 @@ export function booleanSurface(shape: BooleanShape, budget: Budget): Surface {
     hi = [...add(shape.seed.center, base.half)];
   check(Array.isArray(shape.steps), "boolean", "expected operation list");
   const steps = shape.steps.map((step) => {
-    record(step, "step", step.op === "blend" ? ["op", "solid", "width"] : ["op", "solid"]);
+    const smooth=step.op==="blend"||step.op==="roundCut"||step.op==="roundIntersect";
+    record(step, "step", smooth ? ["op", "solid", "width"] : ["op", "solid"]);
     const { op, solid } = step;
     check(
-      op === "blend" || op === "union" || op === "subtract" || op === "intersect",
+      smooth || op === "union" || op === "subtract" || op === "intersect",
       "boolean",
       "unknown operation",
     );
     const { half, distance } = primitive(solid);
-    const width = op === "blend" ? positive(step.width) : 0;
+    const width = smooth ? positive(step.width) : 0;
     if (op === "union" || op === "blend") {
       for (let i = 0; i < 3; i++) {
         lo[i] = Math.min(lo[i]!, solid.center[i]! - half[i]!) - width / 4;
@@ -120,7 +128,9 @@ export function booleanSurface(shape: BooleanShape, budget: Budget): Surface {
     ny = dims[1]!,
     nz = dims[2]!,
     plane = nx * ny;
-  reserve(plane * nz * (1 + steps.length), budget.samples);
+  const visits=[shape.seed,...shape.steps.map(s=>s.solid)].reduce((total,p)=>total+(p.kind==="mesh"?p.mesh.indices.length/3:1),0);
+  reserve(plane * nz * visits,budget.samples);
+  budget.samples-=plane*nz*visits;
   const position = (k: number): Vec3 => [
     lo[0]! + ((k % nx) - 0.5) * pitch,
     lo[1]! + ((Math.floor(k / nx) % ny) - 0.5) * pitch,
@@ -132,11 +142,11 @@ export function booleanSurface(shape: BooleanShape, budget: Budget): Surface {
     const [x, y, z] = position(k);
     let v = base.distance(x, y, z);
     for (const step of steps) {
-      const w = step.distance(x, y, z);
+      const raw=step.distance(x,y,z), w=step.op==="roundCut"?-raw:raw;
       const next =
         step.op === "blend"
           ? Math.min(v, w) - Math.max(0, step.width - Math.abs(v - w)) ** 2 / (4 * step.width)
-          : step.op === "union"
+          : step.width ? Math.max(v,w)+Math.max(0,step.width-Math.abs(v-w))**2/(4*step.width) : step.op === "union"
             ? Math.min(v, w)
             : Math.max(v, step.op === "subtract" ? -w : w);
       if (next < -pitch * 1e-8 !== v < -pitch * 1e-8) step.changed = true;

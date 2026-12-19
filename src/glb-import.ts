@@ -47,7 +47,7 @@ function finishes(doc: Row, r: Reader, report: Report) {
   const used = new Set<number[]>();
   const materials = list(doc.materials, "materials").map((x, i) => {
     const p = path("materials", i);
-    const m = record(x, p, [], [...common, "pbrMetallicRoughness"]);
+    const m = record(x, p, [], [...common, "pbrMetallicRoughness","alphaMode","emissiveFactor"]);
     const meta = metadata(m, p, report, ["id", "named"]);
     const q = p + ".pbrMetallicRoughness";
     const factors =
@@ -60,7 +60,8 @@ function finishes(doc: Row, r: Reader, report: Report) {
             ["baseColorFactor", "metallicFactor", "roughnessFactor", "baseColorTexture"],
           );
     const rgba = factors.baseColorFactor === undefined ? [1, 1, 1, 1] : array(factors.baseColorFactor, q);
-    check(rgba.length === 4 && rgba[3] === 1, q + ".baseColorFactor", "expected opaque color");
+    check(m.alphaMode===undefined||m.alphaMode==="BLEND"||m.alphaMode==="OPAQUE",p,"unsupported alpha mode");
+    check(rgba.length === 4 && (m.alphaMode==="BLEND"||rgba[3]===1),q,"expected RGBA");
     let baseColorPng;
     if (factors.baseColorTexture !== undefined) {
       const t = record(factors.baseColorTexture, q + ".baseColorTexture", ["index"], ["texCoord"]);
@@ -71,6 +72,8 @@ function finishes(doc: Row, r: Reader, report: Report) {
     return {
       ...identity(m, meta, "material", i),
       baseColor: rgba.slice(0, 3),
+      ...(m.alphaMode==="BLEND"?{opacity:rgba[3]}:{}),
+      ...(m.emissiveFactor!==undefined?{emission:m.emissiveFactor}:{}),
       metallic: factors.metallicFactor === undefined ? 1 : factors.metallicFactor,
       roughness: factors.roughnessFactor === undefined ? 1 : factors.roughnessFactor,
       ...(baseColorPng ? { baseColorPng } : {}),

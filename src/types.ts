@@ -14,6 +14,8 @@ export interface Material {
   readonly name?: string;
   /** Linear RGB. */
   readonly baseColor: Vec3;
+  readonly opacity?: number;
+  readonly emission?: Vec3;
   readonly baseColorPng?: readonly number[];
   readonly metallic: number;
   readonly roughness: number;

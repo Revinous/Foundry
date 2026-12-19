@@ -1,3 +1,5 @@
+import { retopologize, type TopologyEdit } from "./topology.js";
+export type {TopologyEdit} from "./topology.js";
 import { sculpt, type Sculpt } from "./geometry-sculpt.js";
 export { inspectTopology, type Sculpt } from "./geometry-sculpt.js";
 import type { Mesh, Scene, Vec3 } from "./types.js";
@@ -23,6 +25,7 @@ export { bezierPoint, type Profile, type Bezier, type SectionShape } from "./geo
 export type { Primitive, BooleanShape } from "./geometry-boolean.js";
 export type GeometryBudget = Partial<Budget>;
 export type Modifier =
+  | TopologyEdit
   | Sculpt
   | { kind: "subdivide"; levels: number; scheme: "linear" | "loop" }
   | { kind: "twist" | "bend"; radians: number }
@@ -98,6 +101,10 @@ function modify(s: Surface, modifiers: readonly Modifier[], limits: Budget): Sur
   check(Array.isArray(modifiers), "modifiers", "expected list");
 
   for (const op of modifiers as readonly Modifier[]) {
+    if(op.kind==="repair"||op.kind==="remesh"||op.kind==="simplify"||op.kind==="relax"){
+      retopologize(s,op,limits);
+      continue;
+    }
     if (op.kind === "sculpt" || op.kind === "refine") {
       sculpt(s, op, limits);
       continue;
@@ -199,6 +206,13 @@ export function buildGeometry(recipe: Geometry, options: GeometryBudget = {}): M
     recipe.shape.kind === "boolean" ? booleanSurface(recipe.shape, limits) : sections(recipe.shape, limits);
   const { modifiers = [], shading = "smooth" } = recipe;
   return finish(modify(s, modifiers, limits), recipe.id, recipe.name, shading, true);
+}
+
+export function recalculateNormals(mesh:Mesh):Mesh {
+  validateScene({ version: 1, units:"m", up:"Y", nodes:[], materials:[], clips:[], meshes:[mesh] });
+  const points:Vec3[]=[];
+  for(let i=0;i<mesh.positions.length;i+=3)points.push([mesh.positions[i]!,mesh.positions[i+1]!,mesh.positions[i+2]!]);
+  return finish({points,indices:mesh.indices.slice(),...(mesh.uv?{uv:mesh.uv.slice()}:{})},mesh.id,mesh.name,"smooth",false);
 }
 
 export function modifyGeometry(mesh: Mesh, modifiers: readonly Modifier[], options: GeometryBudget = {}): Mesh {

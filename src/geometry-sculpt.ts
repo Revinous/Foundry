@@ -178,6 +178,11 @@ function refine(s: Surface, ids: number[], radius: number, centers: readonly Vec
         marked.add(key(x, y));
   }
   check(marked.size, "refine", "brush missed the surface");
+  splitEdges(s,marked,key,limits);
+}
+
+export function splitEdges(s:Surface,marked:Set<string>,key:(i:number,j:number)=>string,limits:Budget){
+  const {points,indices,uv}=s;
   // Mark by position for conformity, split by index to retain both sides of UV seams.
   const midpoints = new Map<string, number>(),
     out: number[] = [];

@@ -13,7 +13,7 @@ for (const file of ["three.mjs", "resources.mjs", "motion.mjs"]) source["viewer/
 for (const file of ["balance.mjs", "iris.mjs", "mochi.mjs", "sculpt.mjs", "playground.mjs", "demo.mjs", "author.mjs", "style.css", "mark.svg"])
   source[file] = "examples/" + file;
 for (const file of Object.keys(modelFiles)) source[file.slice("examples/".length)] = file;
-for (const file of "animation joints motion-check events edit index scene glb-binary geometry geometry-core geometry-sculpt geometry-sections geometry-boolean glb-import glb-export archive".split(" "))
+for (const file of "animation joints motion-check events edit index scene glb-binary geometry geometry-core geometry-sculpt mesh-field topology artist finish studio studio-guide studio-shapes geometry-sections geometry-boolean glb-import glb-export archive".split(" "))
   source["dist/" + file + ".js"] = "dist/" + file + ".js";
 
 export async function siteFile(path, hosted = false) {

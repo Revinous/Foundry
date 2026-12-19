@@ -1,5 +1,6 @@
 import { sculptTools, isStroke } from "./sculpt.mjs";
 import { mochiDesign } from "./mochi.mjs";
+import {compileStudio} from "./dist/studio.js";
 import { iris } from "./iris.mjs";
 import { buildDesign, modifyGeometry } from "./dist/geometry.js";
 import { authorMotion } from "./dist/index.js";
@@ -187,6 +188,8 @@ function inspect() {
     $("#color").value = hex(m);
     $("#metallic").value = m.metallic;
     $("#roughness").value = m.roughness;
+    $("#opacity").value = $("#alpha").textContent = m.opacity ?? 1;
+    $("#emission").value = "#" + new T.Color(...(m.emission ?? [0,0,0])).getHexString();
     for (const [field, value] of [
       ["#metal", m.metallic],
       ["#rough", m.roughness],
@@ -266,7 +269,7 @@ $("#reset").onclick = () => {
   frameSample();
   inspect();
 };
-for (const prop of ["light", "exposure"])
+for (const prop of ["light", "exposure", "reflections", "softness"])
   $("#" + prop).oninput = (e) => view.show(undefined, { [prop]: +e.target.value });
 function zoom(factor) {
   view.show(undefined, { zoom: view.state.zoom * factor });
@@ -480,10 +483,12 @@ function changeFinish(patch) {
     await load(next.scene, $("#title").textContent, currentKey, true);
   });
 }
+$("#emission").onchange = (e) => changeFinish({emission:new T.Color(e.target.value).toArray()});
 $("#color").onchange = (e) => changeFinish({ baseColor: new T.Color(e.target.value).toArray() });
 for (const [key, output] of [
   ["metallic", "#metal"],
   ["roughness", "#rough"],
+  ["opacity","#alpha"],
 ]) {
   const input = $("#" + key);
   input.oninput = () => ($(output).textContent = input.value);
@@ -540,6 +545,17 @@ $("#shape").onclick = () => {
     const get = (kind) => stack.find((op) => op.kind === kind);
     $("#subdivision").value = get("subdivide")?.scheme ?? "none";
     $("#taper").value = get("taper")?.factor ?? 1;
+    const top=stack.find(o=>["repair","simplify","relax","remesh"].includes(o.kind));
+    const control=$("#topology-op");
+    control.value=top?.kind??"";
+    control.onchange=()=>{
+      const simplify=control.value==="simplify";
+      $("#target-field").hidden=!simplify&&control.value!=="remesh";
+      $("#target-field span").textContent=simplify?"Target triangles":"Longest edge (m)";
+      $("#mesh-target").value=simplify?Math.max(4,Math.round(mesh.indices.length/6)):.01;
+    };
+    control.onchange();
+    $("#mesh-target").value=top?.triangles??top?.maxEdge??$("#mesh-target").value;
     for (const kind of ["bend", "twist"]) $("#" + kind).value = (get(kind)?.radians ?? 0) / radians;
     $("#shape-problem").textContent = "";
   }
@@ -553,6 +569,8 @@ $("#shape").onclick = () => {
     await transaction(async () => {
       try {
         const stack = [];
+        const kind=$("#topology-op").value,target=+$("#mesh-target").value;
+        if(kind)stack.push({kind,...(kind==="simplify"?{triangles:target}:kind==="remesh"?{maxEdge:target}:kind==="relax"?{iterations:2,strength:.24}:{})});
         const scheme = $("#subdivision").value;
         if (scheme !== "none") stack.push({ kind: "subdivide", scheme, levels: 1 });
         const factor = +$("#taper").value;
@@ -611,6 +629,15 @@ for (const b of document.querySelectorAll(".swatch"))
         } catch {}
       }
     });
+$("#still").onclick=()=>transaction(async()=>{
+  playback(false);
+  const width=1600, height=Math.round(width*canvas.clientHeight/canvas.clientWidth);
+  const image=view.still({width,height,samples:8});
+  const a=document.createElement("a");
+  a.download="foundry-"+digest.slice(0,12)+".png";
+  a.href=image.toDataURL("image/png");
+  a.click();
+});
 $("#open").onclick = () => $("#file").click();
 $("#file").onchange = (e) => {
   const file = e.target.files[0];
@@ -618,7 +645,7 @@ $("#file").onchange = (e) => {
   if (file)
     transaction(async () => {
       const next = file.name.toLowerCase().endsWith(".json")
-        ? parseScene(await file.text())
+        ? await file.text().then(text=>{const doc=JSON.parse(text);return Array.isArray(doc.parts)?compileStudio(doc):parseScene(text)})
         : importGLB(new Uint8Array(await file.arrayBuffer())).scene;
       await load(next, file.name, null);
     });

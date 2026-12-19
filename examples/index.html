@@ -39,6 +39,12 @@
             <option value="linear">Linear ×4</option>
             <option value="loop">Loop ×4</option>
           </select></label>
+          <label>Topology<select id="topology-op">
+            <option value="">Keep</option><option value="repair">Repair</option>
+            <option value="remesh">Refine long edges</option>
+            <option value="simplify">Simplify</option><option value="relax">Relax</option>
+          </select></label>
+          <label id="target-field" hidden><span>Target triangles</span><input type="number" id="mesh-target" min="0" step="any"/></label>
           <label>Top scale<input type="number" id="taper" step="any" required /></label>
           <label>Bend<input type="number" id="bend" step="any" required /></label>
           <label>Twist<input type="number" id="twist" step="any" required /></label>
@@ -125,6 +131,9 @@
               <label
                 >Key angle<input id="light" type="range" min="-3.14" max="3.14" step=".01" value="-.75"
               /></label>
+              <label>Reflections<input id="reflections" type="range" min="0" max="3" value="1" step=".05" /></label>
+              <label>Still softness<input id="softness" type="range" min="0" max=".65" value=".22" step=".01" /></label>
+              <button type="button" id="still">Render PNG</button>
             </details>
           </div>
           <div class="stage-actions">
@@ -186,6 +195,8 @@
               <div><b id="name"></b><span id="hex"></span></div>
             </div>
             <dl>
+              <dt><label for="emission">Emission</label><input type="color" id="emission" /></dt><dd></dd>
+              <dt><label for="opacity">Opacity</label><input type="range" min="0" max="1" step=".01" id="opacity" /></dt><dd id="alpha"></dd>
               <dt><label for="metallic">Metallic</label><input type="range" min="0" max="1" step=".01" id="metallic" /></dt>
               <dd id="metal"></dd>
               <dt><label for="roughness">Roughness</label><input type="range" min="0" max="1" step=".01" id="roughness" /></dt>

@@ -126,6 +126,13 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as scratch:
     p.click('[data-model="iris"]')
     expect(p.locator("#title")).to_have_text("Iris")
     expect(p.locator("#count")).to_have_text("24")
+    p.get_by_text("Lighting", exact=True).first.click()
+    with p.expect_download(timeout=45000) as photo:
+        p.click("#still", timeout=45000)
+    png = photo.value.path().read_bytes()
+    assert png[:8] == b"\x89PNG\r\n\x1a\n" and int.from_bytes(png[16:20], "big") == 1600
+    p.get_by_text("Lighting", exact=True).first.click()
+    assert p.locator("#mesh-target").count() == p.locator("#target").count() == 1
     start = p.inner_text("footer code")
     p.click("#shape")
     p.fill("#taper", "0")

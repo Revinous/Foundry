@@ -1,5 +1,7 @@
 # Implementation runbook
 
+Continue with [Studio milestones M through R](STUDIO.md).
+
 ## Product contract
 
 A user can ask for a scene, select a component, change its finish or motion, save, reopen in another client and inspect the same result. Changes to a pivot must not rewrite unrelated geometry. A renderer may change presentation, but must report any authored property it cannot preserve. Target users are tool developers, desktop applications and interactive editors. Syncore is the first intended client.

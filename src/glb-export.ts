@@ -34,8 +34,10 @@ export function exportGLB(input: Scene) {
       }
       return {
         ...identity(m),
+        ...(m.opacity!==undefined?{alphaMode:"BLEND"}:{}),
+        ...(m.emission?{emissiveFactor:m.emission}:{}),
         pbrMetallicRoughness: {
-          baseColorFactor: [...m.baseColor, 1],
+          baseColorFactor: [...m.baseColor, m.opacity??1],
           metallicFactor: m.metallic,
           roughnessFactor: m.roughness,
           baseColorTexture,

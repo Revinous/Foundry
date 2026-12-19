@@ -8,6 +8,8 @@ export interface ViewState {
   panY: number;
   exposure: number;
   light: number;
+  reflections: number;
+  softness: number;
   selected: string | null;
   isolated: boolean;
   focus?: Vec3 | null;
@@ -36,6 +38,7 @@ export interface Viewport {
   focus(id?: string): boolean;
   reset(): boolean;
   capture(id: string, clip: string | null): Capture;
+  still(options?: { width?: number; height?: number; samples?: number; background?: string }): HTMLCanvasElement;
   dispose(): void;
   readonly state: ViewState;
   readonly revision: string | undefined;
