@@ -1,7 +1,7 @@
 {
   "name": "@revinous/foundry",
-  "version": "0.1.0-dev.0",
-  "description": "Portable editable scenes and deterministic animation for 3D tools",
+  "version": "0.1.0-dev.1",
+  "description": "Edit 3D scenes, animate parts and round-trip GLB files in TypeScript.",
   "license": "Apache-2.0",
   "type": "module",
   "private": true,
@@ -10,24 +10,44 @@
     "node": ">=22"
   },
   "exports": {
-    "./modeling": "./modeling/index.mjs",
-    "./viewer": "./viewer/three.mjs",
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./viewer": {
+      "types": "./viewer/three.d.mts",
+      "import": "./viewer/three.mjs"
+    },
+    "./modeling": {
+      "types": "./modeling/index.d.mts",
+      "import": "./modeling/index.mjs"
+    },
+    "./examples/balance": {
+      "types": "./examples/balance.d.mts",
+      "import": "./examples/balance.mjs"
     }
   },
   "files": [
-    "dist",
-    "viewer",
-    "modeling",
-    "docs"
+    "dist/*.js",
+    "dist/*.d.ts",
+    "viewer/*.mjs",
+    "viewer/*.d.mts",
+    "modeling/*.mjs",
+    "modeling/*.d.mts",
+    "docs/*.md",
+    "docs/balance.png",
+    "docs/foundry.svg",
+    "examples/balance.mjs",
+    "examples/balance.d.mts",
+    "examples/consumer.mjs",
+    "CONTRIBUTING.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test test/*.test.mjs",
     "demo": "npm run build && node tools/serve.mjs",
-    "example": "npm run build && node examples/consumer.mjs"
+    "example": "npm run build && node examples/consumer.mjs",
+    "release:check": "npm run build && node tools/release-check.mjs"
   },
   "devDependencies": {
     "gltf-validator": "2.0.0-dev.3.10",

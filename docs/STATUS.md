@@ -7,17 +7,18 @@ Initial development snapshot · 18 December 2026
 | A · Scene edits | Local tests for validation, canonical serialization, SHA-256, atomic batches, independent finishes, stale bases, snapshot isolation and a 10,000-node chain | Structural validation only. No geometry certification or database |
 | B · Playback | Local tests for quaternion paths, hierarchy, step boundaries, clamping, negative loop time, seek order, pivot edits and clip replacement | Transform tracks only. Joint constraints in Phase F. No physics or skinning |
 | D · [Interactive viewport](VIEWER.md) | Three.js picking, materials, local GLB import/export, seek, motion verification and recovery in Chromium | Software WebGL on Windows. Host performance tiers remain unqualified |
-| H · First client contract | The example consumed the packed library in a separate empty directory. Reopening retained the edited digest. Counterweight vertical travel was 0.063562 m between opposite poses. The support stayed at 0.012 m | No production host connection or installed Syncore test |
+| H · First client contract | An installed Windows Sandbox build of Syncore opened an animated master through the packed library. Cancellation, local save, restart, selection, zoom, pivot, overlapping inspection events and fallback passed. The independent viewer reproduced the edited scene. The host recorded no provider attempts during the test. | One supported kinetic master. Recovery, invalid payloads and concurrency also tested with disposable host archives. Private integration and evidence stay in the host. No production rollout. |
 | C · [GLB interchange](GLB.md) | Independent validation, re-export, shared geometry, mirrored winding, pivot motion, textured assembly, malformed files and archive recovery | One-scene GLB subset. No external resources, skinning or engine reconstruction |
 | E · [Modeling adapters](MODELING.md) | Scene adapter, strict mmcad Wasm worker, one-mesh revisions, archive recovery and isolation checks | Local engine supplied separately. No native tools or installed host test |
 | F · [Motion](MOTION.md) | Joint authoring, constraints, GLB, continuous bounds for supported pairs, event checkpoints and actual modeling activity | Host storage and delivery remain external. No general collision solver |
-| G, I | Planned in the [implementation runbook](IMPLEMENTATION.md) | No offline renderer, package publication or binary distribution |
+| G · [Offline rendering](OFFLINE.md) | Matched OpenUSD and standalone scalar CPU tests on Windows, including two animation poses | Local diagnostic only. No production backend, GPU or distribution clearance |
+| I · [Distribution](RELEASE.md) | Frozen Phase C imports, dependency and notice checks, repeat packing, isolated offline install, typed imports and executable README examples | Local development packages only. No registry publication or engine distribution. |
 
 ## Local reproduction
 
-On Windows with Node 24.18.0, `npm ci --ignore-scripts`, `npm test` (41 passes) and `npm run example` succeeded. A local `npm pack` tarball was installed offline with scripts disabled. Copying the two example modules to the consumer directory and running `node consumer.mjs` reproduced the result. The illustrated balance is original procedural geometry. The sample does not demonstrate continuous clearance or mechanical feasibility.
+On Windows with Node 24.18.0, `npm ci --ignore-scripts`, `npm test` (47 passes) and `npm run example` succeeded. A local `npm pack` tarball was installed offline with scripts disabled. Copying the two example modules to the consumer directory and running `node consumer.mjs` reproduced the result. The illustrated balance is original procedural geometry. The sample does not demonstrate continuous clearance or mechanical feasibility.
 
-The [workflow](../.github/workflows/ci.yml) checks clean builds, tests and the consumer on Windows and Linux. Consult the run for a specific commit before claiming cross-platform results.
+The [workflow](https://github.com/Revinous/Foundry/actions/workflows/ci.yml) checks clean builds, tests and the consumer on Windows and Linux. Consult the run for a specific commit before claiming cross-platform results.
 
 ## Phase C verification
 
@@ -81,6 +82,21 @@ Windows, Node 24.18.0, Chromium 156.0.8078.4 and software WebGL. Reproduce the p
 - In a separate UI edit the inspector rejected an excessive angle, accepted revised limits, changed the pivot and keys, then undid the change. After export and reopen, selecting the counterweight drove 1.2 s of outbound travel. Clearing the selection restored the original pixels. Reduced motion suppressed automatic playback.
 - A fresh 24-part mmcad sculpture job triggered the saved event clip through the modeler activity observer. One start and one finish drove travel, hold and return. The repeated request used the receipt and emitted no extra activity. Pauses, reconnects, out-of-order events, duplicate replies, slider crossings and missing returns have deterministic regression tests. No installed host or remote event service was involved.
 
+## Phase G verification
+
+Node 24.18.0 on Windows x64, local development tree based on d8a0b59. All 43 Node tests and the standalone consumer example passed. Used the [offline qualification commands](OFFLINE.md) with CPython 3.12, OpenUSD 26.11, Mitsuba 3.9.1 scalar RGB and four threads. Chromium 156.0.8078.4 used software WebGL. Each run generated a frame receipt and an independent browser comparison. All four final runs loaded and rendered without renderer warnings. The public balance is reproducible from the repository. Client assets and images stay outside it.
+
+| Model and scene digest prefix | Pose | Samples | Wall seconds | Silhouette IoU | Mean channel difference, 0–255 |
+|---|---|---:|---:|---:|---:|
+| Fox, 0a7523d4b320 | Rest | 256 | 63.0 | 99.78% | 30.9 |
+| Kinetic, 4fa95312e257 | 4.4 s | 256 | 45.3 | 99.26% | 22.5 |
+| Same kinetic revision | 7.4 s | 128 | 24.4 | 99.23% | 22.8 |
+| Public balance, 575727f92ff2 | 1.5 s | 64 | 7.8 | 98.89% | 21.0 |
+
+Client shots used 800 × 600, zoom 1.13 for the fox and 1.2 for the kinetic poses. The public example used the 640 × 480 defaults. Wall time includes conversion, image, mask and receipt preparation, excluding the subsequent browser run. Pixel counts compare common foreground only. In the kinetic images the center of copper-colored pixels in the left 300 columns rose 63.45 px offline and 63.56 px interactively. The camera and revision matched across poses. No temporal denoising or continuous-motion claim.
+
+The first four-color card exposed a vertical UV inversion. Restoring top-origin PLY coordinates after USD conversion fixed it. The final calibration detected the expected red, green, blue and white quadrants. Against plain mean linear RGB near 0.59, tilting the normals yielded about 0.31 and changing only metallic yielded about 0.10. The red emission override added about 2.0 red. Removing the blocker exposed 831 receiver pixels with linear intensity differences above 0.025 in the initial passing run. The test also forced an unsupported device, killed an expired child and rejected publication of an expired job. Stale and invalid settings left the original editable.
+
 ## Next engineering gate
 
-Phase G covers optional offline rendering. Phase H still requires host integration. Consumer hardware budgets and engine distribution qualification remain open.
+Registry publication requires a separate maintainer decision. Consumer hardware budgets and engine distribution qualification remain open.

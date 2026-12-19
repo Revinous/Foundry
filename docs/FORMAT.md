@@ -1,6 +1,6 @@
 # Foundry v1 draft
 
-Foundry takes plain JSON data. [Type declarations](../src/types.ts) define every required property. [The balance fixture](../examples/balance.mjs) constructs a complete scene. The v1 draft is experimental. Persist the source recipe separately if a downstream tool will need its editor history.
+Foundry takes plain JSON data. [Type declarations](https://github.com/Revinous/Foundry/blob/main/src/types.ts) define every required property. [The balance fixture](../examples/balance.mjs) constructs a complete scene. The v1 draft is experimental. Persist the source recipe separately if a downstream tool will need its editor history.
 
 ```json
 {

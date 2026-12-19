@@ -23,3 +23,17 @@ The lockfile describes upstream sources. Build flags, exact linked dependency pr
 ### Candidate renderer
 
 [Standalone Cycles](https://www.cycles-renderer.org/) advertises Apache-2.0 licensing. At [the inspected revision](https://github.com/blender/cycles/tree/21981b16bd43ffe5012c689155d9c470d7ab811c), the [CPU code](https://github.com/blender/cycles/blob/21981b16bd43ffe5012c689155d9c470d7ab811c/src/util/atomic.h) includes [a bundled header](https://github.com/blender/cycles/blob/21981b16bd43ffe5012c689155d9c470d7ab811c/third_party/atomic/atomic_ops.h) with mixed notices. Seek upstream clarification and review the exact build before any distribution decision. This is a pending investigation. No third-party renderer is included or required.
+
+### Phase G diagnostic inventory
+
+The Windows x64 experiment uses a separate CPython 3.12 environment. Exact wheel versions and SHA-256 hashes are pinned in the source checkout under tools/offline/requirements-win.txt. The renderer executable SHA-256 is 900c66650202f3eb5224789da5359bacb0c172c557aed5c63890918fa96d542e. Its startup banner identifies Mitsuba 3.9.1 master revision 478e193. Only scalar RGB was exercised.
+
+- Consult the [Mitsuba 3.9.1 terms](https://github.com/mitsuba-renderer/mitsuba3/blob/v3.9.1/LICENSE) including the enhancements paragraph, [Dr.Jit 1.5.0 terms](https://github.com/mitsuba-renderer/drjit/blob/v1.5.0/LICENSE) and the licenses for individual plugins, Embree, image libraries and supplied datasets. The wheel contains additional backends and sun/sky data even when unused.
+- The [OpenUSD license file](https://github.com/PixarAnimationStudios/OpenUSD/blob/release/LICENSE.txt) and installed usd-core 26.11 notices cover multiple components. Check the exact TOST text and bundled dependencies. NumPy 2.4.2 and Pillow 12.2.0 have their own license files and native dependencies. A local binary inventory and hashes identify candidates for review. They do not prove exact source and build provenance.
+- The diagnostic color transform in `tools/offline/render.py` adapts the [Three.js r187 filmic fit](https://github.com/mrdoob/three.js/blob/r187/src/renderers/shaders/ShaderChunk/tonemapping_pars_fragment.glsl.js) to NumPy. Preserve the [Three.js notice](https://github.com/Revinous/Foundry/blob/main/tools/offline/THREE-LICENSE.txt) and [upstream fit notice](https://github.com/Revinous/Foundry/blob/main/tools/offline/LTC-LICENSE.txt) with the source. The [upstream project](https://github.com/selfshadow/ltc_code/blob/31e5e96b54f98f33098f8503003119ba2231a1c6/LICENSE) credits Eric Heitz, Jonathan Dupuy, Stephen Hill and David Neubelt, [Real-Time Polygonal-Light Shading with Linearly Transformed Cosines](https://eheitzresearch.wordpress.com/415-2/), SIGGRAPH 2016. These tools are excluded from the development tarball.
+
+### Source and package review
+
+The original procedural Balance example, its inspector screenshot and the README illustration are part of Foundry. The [release checklist](RELEASE.md) distinguishes the public source tree from the smaller development package. Preserve the Apache license, relevant notices and attribution when redistributing. Mark modified files and review upstream notice obligations for your particular bundle.
+
+Decision — no renderer redistribution approval. No standalone binary, Python runtime, third-party plugin or private scene is bundled. Verify the precise linked components, notices, provenance and any obligations for the intended destination before changing that decision.

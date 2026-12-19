@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="340" viewBox="0 0 1240 340" role="img" aria-labelledby="title desc">
+  <title id="title">Foundry — Editable 3D for TypeScript</title>
+  <desc id="desc">A curved metal arm and copper counterweight balance on a single pivot.</desc>
+  <defs>
+    <radialGradient id="stage" cx="76%" cy="43%" r="69%"><stop stop-color="#343334"/><stop offset=".62" stop-color="#1a1b1f"/><stop offset="1" stop-color="#101115"/></radialGradient>
+    <linearGradient id="bronze" x2=".86" y2=".6"><stop stop-color="#ffdab1"/><stop offset=".22" stop-color="#f99b64"/><stop offset=".53" stop-color="#b45431"/><stop offset=".87" stop-color="#723620"/><stop offset="1" stop-color="#ffab77"/></linearGradient>
+    <linearGradient id="chrome"><stop stop-color="#63616a"/><stop offset=".14" stop-color="#f9e4c7"/><stop offset=".38" stop-color="#aaa6a3"/><stop offset=".62" stop-color="#68686c"/><stop offset=".84" stop-color="#343139"/><stop offset="1" stop-color="#8b7364"/></linearGradient>
+    <linearGradient id="beam" x2=".05" y2="1"><stop stop-color="#fff1d7"/><stop offset=".56" stop-color="#c7b9a7"/><stop offset="1" stop-color="#706866"/></linearGradient>
+    <radialGradient id="shade"><stop stop-opacity=".95"/><stop offset="1" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1" fill="#faf1df" opacity=".16"/></pattern>
+    <path id="bar" d="M733 159 Q888 25 1118 176 L1115 182 Q893 53 747 178Z"/>
+    <style>
+      .arm { transform-origin: 903px 112px; animation: rock 6s ease-in-out infinite }
+      @keyframes rock { 0%,100% {transform:rotate(-9deg)} 50% {transform:rotate(10deg)} }
+      @media (prefers-reduced-motion: reduce) { .arm {animation:none} }
+    </style>
+  </defs>
+  <rect width="1240" height="340" fill="url(#stage)" rx="19"/>
+  <path d="M550 0H1222Q1240 0 1240 18V322Q1240 340 1222 340H550Z" fill="url(#dots)"/>
+  <g stroke="#d8c7b5" fill="none" opacity=".24">
+    <circle cx="903" cy="112" r="156" stroke-dasharray="2 6"/><circle cx="903" cy="112" r="225"/>
+    <path d="M903 0V313M622 112H1188" stroke-dasharray="7 6"/>
+  </g>
+  <ellipse cx="914" cy="298" rx="250" ry="36" fill="url(#shade)"/>
+  <path d="M766 271H1040V285A137 19 0 0 1 766 285Z" fill="url(#chrome)"/>
+  <ellipse cx="903" cy="271" rx="137" ry="19" fill="url(#beam)" stroke="#eedfce"/>
+  <ellipse cx="903" cy="272" rx="79" ry="10" fill="url(#shade)"/>
+  <path d="M894 109H912L938 268Q903 281 868 268Z" fill="url(#chrome)" stroke="#9f9890"/>
+  <path d="M894 119L868 268L885 271Z" fill="#eee3cf" opacity=".56"/>
+  <g class="arm">
+    <use href="#bar" transform="translate(0,9)" fill="#111218"/>
+    <use href="#bar" transform="translate(0,5)" fill="#61554e"/>
+    <use href="#bar" fill="url(#beam)" stroke="#ffe9cb"/>
+    <circle cx="746" cy="168" r="54" fill="#432017"/>
+    <circle cx="740" cy="164" r="54" fill="url(#bronze)" stroke="#ffa978" stroke-width="1.6"/>
+    <circle cx="740" cy="164" r="45" fill="none" stroke="#5c2417" stroke-opacity=".52"/>
+    <circle cx="740" cy="165" r="44" fill="none" stroke="#ffdaac" stroke-opacity=".47"/>
+    <circle cx="740" cy="164" r="11" fill="#642e19"/><circle cx="740" cy="163" r="9" fill="url(#chrome)"/>
+    <circle cx="1115" cy="178" r="12" fill="url(#bronze)" stroke="#ffbc89"/>
+    <circle cx="903" cy="112" r="21" fill="#262428" stroke="#d6c6af" stroke-width="2"/>
+    <circle cx="903" cy="112" r="14" fill="url(#bronze)"/><path d="M896 112H910" stroke="#4d281c" stroke-width="3"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <path transform="translate(61 96) scale(2.35)" d="M3 3h26l-5 7H3zm0 10h19l-5 7H3zm0 10h12l-5 7H3z" fill="#ff9458"/>
+    <text x="151" y="172" font-size="100" font-weight="700" letter-spacing="-5" fill="#fff8ec">Foundry</text>
+    <text x="68" y="247" font-size="36" fill="#d9d5cf" letter-spacing="-.7">Editable 3D for TypeScript</text>
+  </g>
+</svg>

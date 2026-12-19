@@ -21,3 +21,9 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run example
+      - run: npm run release:check
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: candidate-${{ matrix.os }}-node-${{ matrix.node }}
+          path: release-evidence/candidate.json
+          if-no-files-found: error

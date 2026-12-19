@@ -1,61 +1,98 @@
+![Foundry — Editable 3D for TypeScript. A kinetic balance rocks on a steel pivot.](docs/foundry.svg)
+
+[![Verify](https://github.com/Revinous/Foundry/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Revinous/Foundry/actions/workflows/ci.yml) · **[Try the inspector](#try-the-inspector)** · **[Code examples](#code-examples)** · [API](docs/FORMAT.md) · [Apache 2.0](LICENSE)
+
 # Foundry
 
-Foundry is a small TypeScript library for editing 3D scenes and sampling animation. The core runs in a browser or Node.js without runtime dependencies. The optional interactive viewport uses Three.js.
+**Give your app a 3D model it can keep editing.** Change the finish of one part, move a hinge or play an animation when a job finishes. Foundry keeps the parts, materials and motion together in a versioned scene you can save, inspect and reopen.
 
-Change a finish, move a pivot or replace a clip. A transaction checks the scene it started from and proposes a new revision. A renderer can sample that revision at any time without asking an AI model to recreate the object.
+The TypeScript core runs in the browser and Node.js with **zero runtime dependencies**. Bring your own renderer or use the optional Three.js viewport.
 
-![Balance, an editable mechanical sculpture with a copper counterweight, playback controls and three finishes](docs/balance.png)
+| Build a… | What Foundry gives you |
+| --- | --- |
+| Product configurator | Address one part by ID, preview a finish and export the result as GLB. |
+| Live 3D dashboard | Connect an application event to a clip, then seek or replay the motion deterministically. |
+| Tool for AI-assisted design | Let an agent propose a small edit. Check the starting revision before your app accepts it. |
 
-## Open the model inspector
+## Try the inspector
 
-Use Node.js 22 or newer and npm.
+Use Node.js 22 or 24, npm and a browser with WebGL 2.
 
 ```sh
 git clone https://github.com/Revinous/Foundry.git
 cd Foundry
 npm ci --ignore-scripts
-npm test
 npm run demo
 ```
 
-Open the local address printed by the server. Try the included Balance sculpture or choose **Open GLB** for a local model. Click a part, inspect its material, isolate it or focus the camera. Drag the timeline to seek an animation. See [viewport controls and integration](docs/VIEWER.md). The demo requires WebGL 2 and honors reduced motion. Stop the server with Ctrl+C.
+Open the local URL printed in your terminal. Click the copper counterweight on **Balance**, change its finish and drag the timeline. The same part follows the arm through every pose. Try **Motion** to edit the joint, or **Save GLB** to take a copy with you.
 
-Choose **Motion** to create a hinge or slider, change its pivot, travel limits and easing, and save the result. Try **Part selection** on the Balance hinge, then select the arm and clear it to see a round trip. The [motion guide](docs/MOTION.md) covers simultaneous joints, application events, replay and clearance checks.
+[![Foundry inspector showing the Balance sculpture, material choices, part hierarchy and timeline](docs/balance.png)](docs/VIEWER.md)
 
-For a headless example, run `npm run example`. It changes the counterweight finish, serializes and reopens the scene, verifies the digest and measures the counterweight’s travel while the base stays fixed.
+Prefer a terminal? Run `npm run example` from the checkout to revise, reopen and measure the sculpture without a browser.
 
-## Sample a scene
+## Code examples
 
-Run this from the repository after `npm run build`.
+The development package is available from source. In the checkout, run `npm run build` followed by `npm pack --ignore-scripts`. In a separate Node project, install the resulting file with `npm install --offline --ignore-scripts /path/to/revinous-foundry-0.1.0-dev.1.tgz`. There is no npm registry release yet.
+
+Each example runs independently. Save one as `demo.mjs` and run `node demo.mjs`.
+
+### 1. Preview a jade finish
+
+The included helper targets the copper material by ID. Keep the original scene until the user accepts the proposal.
 
 ```js
-import { compileSampler, sceneDigest } from "@revinous/foundry";
-import { balance } from "./examples/balance.mjs";
+import { applyEdits, sceneDigest } from "@revinous/foundry";
+import { balance, finishEdit } from "@revinous/foundry/examples/balance";
 
 const scene = balance();
-const at = compileSampler(scene, "rock");
-const weight = at(1500).nodes.find(node => node.id === "weight");
-console.log(await sceneDigest(scene), weight.worldMatrix);
+const base = await sceneDigest(scene);
+const edit = finishEdit(scene, base, [0.035, 0.46, 0.31]);
+const preview = await applyEdits(scene, edit);
+
+console.log(preview.scene.materials.find(m => m.id === "copper").baseColor);
 ```
 
-## Round-trip a model
+### 2. Measure movement without rendering a frame
 
-After building, run `node tools/check-glb.mjs path/to/model.glb` to verify supported geometry, material bindings and sampled animation with the Khronos validator and Three.js. The check reads the file without overwriting it. See [GLB interchange and recovery](docs/GLB.md) for the archive API, precision limits and unsupported features.
+Sample the same part at two points in the six-second clip. Its vertical travel between these poses is about **63.6 mm**.
 
-## Create and revise geometry
+```js
+import { compileSampler } from "@revinous/foundry";
+import { balance } from "@revinous/foundry/examples/balance";
 
-The [modeling adapters](docs/MODELING.md) support approved scene snapshots, local mesh resizing and strict solid generation using a separately supplied mmcad WebAssembly module. Use `node tools/check-modeler.mjs /path/to/forma.wasm` after building to exercise generation, one-component revision and motion retention.
+const at = compileSampler(balance(), "rock");
+const height = ms => at(ms).nodes.find(n => n.id === "weight").worldMatrix[13];
+console.log((1000 * (height(4500) - height(1500))).toFixed(1), "mm");
+```
 
-## Scope
+### 3. Export a working animation
 
-This development snapshot includes an editable scene format, indexed meshes, material bindings, hierarchy, revision checks and transform animation with GLB 2.0 interchange. The viewport supports the same GLB profile as the library. Additional formats, offline rendering and installed client integration are future work. The npm package is unpublished.
+Write a new file and read the clip back. Open `balance.glb` in the inspector with **Open GLB**. Keep your editable scene as the master.
 
-Syncore is the first intended consumer. Its private orchestration, storage, model access and acceptance policies stay in the host. Foundry can also be used on its own.
+```js
+import { writeFile } from "node:fs/promises";
+import { exportGLB, importGLB } from "@revinous/foundry";
+import { balance } from "@revinous/foundry/examples/balance";
 
-- [Scene format and API](docs/FORMAT.md)
-- [Implementation runbook and acceptance criteria](docs/IMPLEMENTATION.md)
-- [Verification status](docs/STATUS.md)
-- [Contribution guide](CONTRIBUTING.md)
-- [Licensing checklist](docs/LICENSING.md)
+const { bytes } = exportGLB(balance());
+await writeFile("balance.glb", bytes, { flag: "wx" });
+console.log(importGLB(bytes).scene.clips[0].id); // rock
+```
 
-Licensed under [Apache 2.0](LICENSE).
+## Choose your integration
+
+- **[Scene model](docs/FORMAT.md)** · Validate geometry, apply atomic edits and save revision digests.
+- **[Motion](docs/MOTION.md)** · Author hinges and sliders, constrain travel and trigger clips from application events.
+- **[Viewport](docs/VIEWER.md)** · Embed picking, material inspection and playback with host-provided Three.js.
+- **[Interchange](docs/GLB.md)** · Check the supported GLB 2.0 subset before importing. Skinning and external resources are outside this profile.
+- **[Modeling](docs/MODELING.md)** · Resize individual meshes or generate solids with a separately supplied mmcad module.
+- **[Offline comparison](docs/OFFLINE.md)** · Compare a viewport pose to an experimental CPU render using source-only tools.
+
+Syncore is Foundry’s first consumer. It uses the library to inspect and revise an animated model while keeping approvals, storage and model access in the host. You can use Foundry independently.
+
+## Develop with us
+
+Start with [contributing](CONTRIBUTING.md), see [what has been verified](docs/STATUS.md) or follow the [roadmap](docs/IMPLEMENTATION.md). Run `npm test` for the suite and `npm run release:check` from a clean commit to test the packed library in an empty project.
+
+Foundry’s original code is [Apache 2.0](LICENSE). Review the [distribution guide](docs/RELEASE.md) and [third-party notices](docs/LICENSING.md) before bundling optional tools.
