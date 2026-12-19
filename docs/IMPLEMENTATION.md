@@ -131,6 +131,15 @@ The [Node adapter contract](MODELING.md) describes execution, limits and recover
 - Add import compatibility fixtures before freezing v1. Deprecate through documented releases and explicit migrations. Retain old readers and back up before any conversion. Require a compatibility matrix for each published adapter.
 - For each release candidate, record the commit, toolchain, manifests, checksums, known gaps and rollback command. Verify installation into an empty project. Publish a package or binary only after maintainer sign-off. On regression, pin the last known working version, disable the affected capability and issue an advisory when appropriate.
 
+### J · [Public Playground](https://revinous.github.io/Foundry/)
+
+**Owner** — Viewer and release maintainers. The local inspector and public site share one UI and one file list.
+
+- Offer Fox, Kinetic Sculpture and Balance. Verify the fox's shared finish can be edited independently and the sculpture can change its swing without moving its base.
+- Review the exact compressed GLBs and notices before changing their pins. Keep private inputs, renderer workers and qualification records out of the deployment.
+- Build with `npm run playground:build`. Serve `.playground` under a project subpath. Check component picking, code replay, motion edits, reset, download and reimport. Check controls at narrow widths and enlarged text.
+- Deploy only from verified main through GitHub Actions. Verify the live link in the README and repeat the browser checks. Revert a faulty deployment by reverting the responsible commit and passing the matrix again.
+
 ## Reproduction and evidence
 
 From a clean checkout run `npm ci --ignore-scripts`, `npm test`, `npm run example` and `npm run demo`. Inspect [current evidence](STATUS.md) before choosing work. Record failures even when a later attempt succeeds. A recommended evidence row contains the input hash, commit, host and tool versions, execution path, expected and observed effects, retained artifacts, failures, and next unverified boundary.

@@ -1,6 +1,6 @@
-![Foundry — Editable 3D for TypeScript. A kinetic balance rocks on a steel pivot.](docs/foundry.svg)
+[![Foundry — Editable 3D for TypeScript. Open the interactive Playground.](docs/foundry.svg)](https://revinous.github.io/Foundry/)
 
-[![Verify](https://github.com/Revinous/Foundry/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Revinous/Foundry/actions/workflows/ci.yml) · **[Try the inspector](#try-the-inspector)** · **[Code examples](#code-examples)** · [API](docs/FORMAT.md) · [Apache 2.0](LICENSE)
+[![Verify](https://github.com/Revinous/Foundry/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Revinous/Foundry/actions/workflows/ci.yml) · **[Launch Playground ↗](https://revinous.github.io/Foundry/)** · **[Code examples](#code-examples)** · [API](docs/FORMAT.md) · [Apache 2.0](LICENSE)
 
 # Foundry
 
@@ -14,7 +14,19 @@ The TypeScript core runs in the browser and Node.js with **zero runtime dependen
 | Live 3D dashboard | Connect an application event to a clip, then seek or replay the motion deterministically. |
 | Tool for AI-assisted design | Let an agent propose a small edit. Check the starting revision before your app accepts it. |
 
-## Try the inspector
+## [Try Foundry in your browser ↗](https://revinous.github.io/Foundry/)
+
+Pick a model. No installation or account required.
+
+| Model | Try this |
+| --- | --- |
+| [Porcelain Fox](https://revinous.github.io/Foundry/#fox) | Select **Head**, click its color swatch and change the glaze. The body keeps its original color. |
+| [Kinetic Sculpture](https://revinous.github.io/Foundry/#kinetic) | Scrub the 12-second swing. Open **Motion**, change the easing and watch the arm move around the bearing. |
+| [Balance](https://revinous.github.io/Foundry/#balance) | Switch the counterweight between copper, jade and cobalt while it rocks. |
+
+**Code** shows the JavaScript to replay your changes on the original scene. **Save GLB** downloads your version. **Reset model** restores the starting point. Local files open in your browser and stay on your device.
+
+## Run the inspector locally
 
 Use Node.js 22 or 24, npm and a browser with WebGL 2.
 
@@ -27,7 +39,7 @@ npm run demo
 
 Open the local URL printed in your terminal. Click the copper counterweight on **Balance**, change its finish and drag the timeline. The same part follows the arm through every pose. Try **Motion** to edit the joint, or **Save GLB** to take a copy with you.
 
-[![Foundry inspector showing the Balance sculpture, material choices, part hierarchy and timeline](docs/balance.png)](docs/VIEWER.md)
+[![Foundry inspector showing the Balance sculpture, material choices, part hierarchy and timeline](docs/balance.png)](https://revinous.github.io/Foundry/#balance)
 
 Prefer a terminal? Run `npm run example` from the checkout to revise, reopen and measure the sculpture without a browser.
 

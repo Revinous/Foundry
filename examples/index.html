@@ -3,7 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Foundry · Model inspector</title>
+    <title>Foundry Playground · Interactive 3D editor</title>
+    <meta name="description" content="Explore an editable fox and kinetic sculpture. Change materials, animate parts and export GLB in your browser." />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./style.css" />
     <script type="module" src="./demo.mjs"></script>
   </head>
@@ -14,13 +17,22 @@
           <path fill="currentColor" d="M3 3h26l-5 7H3zm0 10h19l-5 7H3zm0 10h12l-5 7H3z" /></svg
         >Foundry</strong
       >
-      <span id="title">Balance</span>
-      <button id="sample" hidden>Balance</button>
-      <button id="motion" disabled>Motion</button>
-      <button id="export" disabled>Save GLB</button>
-      <button id="open" class="accent">Open GLB</button>
+      <span class="product">Playground</span>
+      <nav aria-label="Sample models">
+        <button data-model="fox"><svg viewBox="0 0 24 24"><path d="M3 4l6 4h6l6-4-2 12-7 5-7-5zM5 14l7 5 7-5M8 12h1m6 0h1"/></svg>Fox</button>
+        <button data-model="kinetic"><svg viewBox="0 0 24 24"><path d="M4 20h16M12 20V6M2 13Q10 1 19 8"/><circle cx="18" cy="10" r="4"/></svg>Kinetic</button>
+        <button data-model="balance" id="sample"><svg viewBox="0 0 24 24"><path d="M3 10l18-5M12 8v12m-6 0h12"/><circle cx="6" cy="12" r="3"/></svg>Balance</button>
+      </nav>
+      <button id="open">Open GLB</button>
+      <button id="export" class="accent" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save GLB</button>
       <input hidden type="file" id="file" accept=".glb,.json" />
     </header>
+    <dialog id="source" aria-labelledby="source-title">
+      <div class="row"><h2 id="source-title">Replay in JavaScript</h2><button id="dismiss">Close</button></div>
+      <p>Use the original scene as input. As you edit, this example updates to reproduce your changes.</p>
+      <pre id="snippet" tabindex="0"></pre>
+      <div class="row"><a href="https://github.com/Revinous/Foundry#code-examples" target="_blank" rel="noopener">Package guide ↗</a><button id="copy" class="accent">Copy code</button></div>
+    </dialog>
     <dialog id="editor" aria-labelledby="motion-title">
       <form id="author">
         <div class="row">
@@ -75,6 +87,7 @@
             aria-label="3D viewport. Drag or use arrow keys to orbit. Shift to pan. Plus and minus to zoom. Brackets select parts. F focuses, Escape clears."
             tabindex="0"
           ></canvas>
+          <div class="scene-title"><span id="title">Loading model…</span><span id="stats"></span></div>
           <div class="bar">
             <div class="tools">
               <button id="reset" aria-label="Reset view" title="Reset view (Home)">
@@ -93,11 +106,17 @@
               /></label>
             </details>
           </div>
+          <div class="stage-actions">
+            <button id="restore" disabled title="Undo all changes to this model">Reset model</button>
+            <button id="code" disabled><span aria-hidden="true">&lt;/&gt;</span> Code</button>
+          </div>
           <span class="hint" id="hint">Drag to orbit · Shift to pan · Scroll to zoom</span>
           <div id="alert" role="alert" hidden></div>
         </section>
         <section class="timeline" aria-label="Animation">
+          <button id="motion" disabled>Motion</button>
           <button id="play" class="accent" disabled>Play</button>
+          <span id="staticHint">Select a part and choose Motion to animate it.</span>
           <select id="clip" aria-label="Animation clip"></select>
           <input id="seek" aria-label="Seek animation" type="range" min="0" max="6000" step="any" value="0" />
           <output for="seek">0.00 s</output>
@@ -124,13 +143,13 @@
           <div id="material" hidden>
             <small>Material</small>
             <div class="finish">
-              <i id="color"></i>
+              <input id="color" aria-label="Base color" type="color" title="Change the selected part's color" />
               <div><b id="name"></b><span id="hex"></span></div>
             </div>
             <dl>
-              <dt>Metallic</dt>
+              <dt><label for="metallic">Metallic</label><input type="range" min="0" max="1" step=".01" id="metallic" /></dt>
               <dd id="metal"></dd>
-              <dt>Roughness</dt>
+              <dt><label for="roughness">Roughness</label><input type="range" min="0" max="1" step=".01" id="roughness" /></dt>
               <dd id="rough"></dd>
             </dl>
           </div>
@@ -141,7 +160,9 @@
             <button class="swatch" id="cobalt" aria-label="Cobalt" title="Cobalt"></button>
           </fieldset>
         </section>
-        <footer><span id="status" role="status">Preparing scene</span><code></code></footer>
+        <footer><span id="status" role="status">Preparing scene</span><code></code>
+          <a href="https://github.com/Revinous/Foundry" target="_blank" rel="noopener">GitHub ↗</a>
+          <a href="./licenses.txt" target="_blank" rel="noopener">Licenses</a></footer>
       </aside>
     </main>
   </body>

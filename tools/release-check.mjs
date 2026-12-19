@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, lstatSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { checkContents, checkManifest, checkText, contents, notices, sha } from "./distribution.mjs";
+import { checkContents, checkManifest, checkText, contents, modelFiles, notices, sha } from "./distribution.mjs";
 
 const root = process.cwd();
 const text = path => readFileSync(path, "utf8");
@@ -20,7 +20,9 @@ assert.equal(git("status", "--porcelain", "--untracked-files=normal"), "", "Comm
 const files = git("ls-files", "-z").split("\0").filter(Boolean);
 const hashes = {};
 function inspect(path, data) {
-  if (path === "docs/balance.png") {
+  if (Object.hasOwn(modelFiles, path)) {
+    assert.equal(sha(data), modelFiles[path]);
+  } else if (path === "docs/balance.png") {
     assert.equal(sha(data), "e51e395db4f97a1ab25e179034613f0453a6ef496a69a993f29b9ae6c4e4e3ec");
   } else {
     checkText(path, new TextDecoder("utf-8", { fatal: true }).decode(data));

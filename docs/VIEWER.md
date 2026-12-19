@@ -1,6 +1,6 @@
 # Inspect a model
 
-Run `npm run demo` after installing development dependencies. Open the printed loopback URL. **Open GLB** accepts the [supported GLB profile](GLB.md) or a Foundry scene JSON file. Use trusted local inputs. The browser decodes embedded images and samples animation in memory. It never runs a recipe. Keep the source and snapshot separately. **Save GLB** downloads a derivative of the entire scene, including hidden parts and every clip.
+Launch the [Playground](https://revinous.github.io/Foundry/) in a modern browser with WebGL 2 and gzip decompression support. Or run `npm run demo` after installing development dependencies. Open the printed loopback URL. **Open GLB** accepts the [supported GLB profile](GLB.md) or a Foundry scene JSON file. Use trusted local inputs. The browser decodes embedded images and samples animation in memory. It never runs a recipe. Keep the source and snapshot separately. **Save GLB** downloads a derivative of the entire scene, including hidden parts and every clip.
 
 ### Controls
 
@@ -15,11 +15,13 @@ Run `npm run demo` after installing development dependencies. Open the printed l
 | Check a material | Inspect the color, texture indicator, metallic and roughness values | Tab to Isolate to hide other components |
 | Play or scrub | Play, pause or drag the timeline | Space on Play, arrows and Home on the slider |
 
-The list contains drawable components. Display names can repeat. The ID below the name distinguishes instances. Material colors are sRGB previews of linear factors. Exact numeric factors are available in tooltips. Lighting changes affect the view. Only the Balance example offers finish edits.
+The list contains drawable components. Display names can repeat. The ID below the name distinguishes instances. Material colors are sRGB previews of linear factors. Exact numeric factors are available in tooltips. Lighting changes affect the view. Click the color swatch or adjust the metallic and roughness sliders to edit the selected part. If other parts share that material, the first edit detaches a copy. Balance also has three quick presets for its counterweight.
 
-Imported clips start paused. Static files show Static with playback disabled. Balance starts paused under reduced motion. Select a clip when several are present. Low and High seek the most widely separated sampled positions along one axis of a moving vertex. See the tooltips for the part, axis and times. These are sampled observations, with no continuous-extrema guarantee.
+**Code** produces a JavaScript replay function. Supply the same original scene that was open before your edits. For the public examples, the source repository includes the [two compressed GLBs](https://github.com/Revinous/Foundry/tree/main/examples/models) and [Balance generator](../examples/balance.mjs). Decompress the GLB before calling `importGLB(bytes).scene`. The snippet describes scene changes and samples the current time. It excludes editor-only settings such as camera position and lights.
 
-The demo remembers a component ID by scene digest and the example finish in local storage when available. Reopen the file yourself after reloading. It does not store the asset. A fresh file gets a new camera. The viewer preserves camera and selection across edits of the current revision.
+Imported clips start paused. Static files offer motion authoring. Animated gallery models start paused under reduced motion. Select a clip when several are present. Low and High seek the most widely separated sampled positions along one axis of a moving vertex. See the tooltips for the part, axis and times. These are sampled observations, with no continuous-extrema guarantee.
+
+The demo remembers a component ID by scene digest and the example finish in local storage when available. Reopen the file yourself after reloading. Switching gallery tabs preserves edits in memory. Reset model discards that model’s edits. Save GLB before reloading, closing the tab or leaving an imported file. No input file is uploaded. A fresh file gets a new camera. The viewer preserves camera and selection across edits of the current revision.
 
 ### Host API
 

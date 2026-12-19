@@ -1,6 +1,6 @@
 # Release and compatibility guide
 
-Foundry is a source release. The repository is public. The development tarball is for local testing and carries `private: true`. Pushing to GitHub runs verification only. A registry release or a bundled renderer requires its own maintainer decision.
+Foundry is a source release. The repository is public. The development tarball is for local testing and carries `private: true`. When verification passes on main, GitHub Actions publishes the [Playground](https://revinous.github.io/Foundry/) to GitHub Pages. The site contains the web editor, bundled browser modules, notices and the two approved sample exports. The npm package excludes the hosted editor and model assets. A registry release or a bundled renderer requires its own maintainer decision.
 
 ## Reproduce a candidate
 
@@ -15,7 +15,7 @@ npm run release:check
 ```
 
 1. Review the diff and source provenance. Confirm that examples and illustrations are redistributable. Review [licenses and engine exclusions](LICENSING.md), including the offline tools. Inspect any changed lockfile, CI action or license hash against upstream. The sensitive text check is a limited pattern scan. Review new assets and content manually.
-2. Check the [Windows and Linux jobs](https://github.com/Revinous/Foundry/actions/workflows/ci.yml) for the exact commit. Both Node versions must pass on each OS. Matrix jobs upload only their JSON evidence. Keep these records with the candidate before the artifacts expire.
+2. Check the [Windows and Linux jobs](https://github.com/Revinous/Foundry/actions/workflows/ci.yml) for the exact commit. Both Node versions must pass on each OS. Each matrix job uploads JSON evidence. The Ubuntu Node 24 job also stages the site on pushes to main. Only the separate deployment job receives Pages write permission. Keep these records with the candidate before the artifacts expire.
 3. Inspect `release-evidence/candidate.json` for the commit, tree, toolchain, source and installed file hashes, tarball SHA-256, integrity, consumer result, limitations and rollback. The check packs twice, installs offline in an empty directory, verifies the exact files and dependency graph, runs the examples and checks declarations. Temporary installs and tarballs are discarded.
 4. To retain a test package, run `npm pack --ignore-scripts` from the same build. Compare its SHA-256 against that job's evidence before use. Investigate differences in content or packaging tools. The version string alone cannot identify a development package.
 5. Before publication record the maintainer, intended channel, reviewed artifact digest, test evidence, open issues, approvals and a tested last-known-good rollback. A registry proposal must explicitly change and review the publication guard, package name, version, notes and compatibility tests. Never disable the guard in an automated push. Review bundled engines separately.

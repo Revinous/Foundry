@@ -34,6 +34,8 @@ The Windows x64 experiment uses a separate CPython 3.12 environment. Exact wheel
 
 ### Source and package review
 
-The original procedural Balance example, its inspector screenshot and the README illustration are part of Foundry. The [release checklist](RELEASE.md) distinguishes the public source tree from the smaller development package. Preserve the Apache license, relevant notices and attribution when redistributing. Mark modified files and review upstream notice obligations for your particular bundle.
+The original procedural Balance example, its inspector screenshot and the README illustration are part of Foundry. The public Porcelain Fox and Kinetic Sculpture samples are Foundry GLB exports of original procedural models evaluated with mmcad. They contain mesh and material data, with a Foundry-authored swing on the sculpture. These public derivatives are included under the repository license. The authoring inputs and diagnostic records stay private.
+
+The [Playground](https://revinous.github.io/Foundry/) distributes the pinned Three.js browser modules separately from the npm package. Its [notices](https://revinous.github.io/Foundry/licenses.txt) include the Foundry license, Three.js MIT notice and color transform attribution. No external modeling or rendering engine binary is served. The [release checklist](RELEASE.md) distinguishes the public source tree from the smaller development package. Preserve the Apache license, relevant notices and attribution when redistributing. Mark modified files and review upstream notice obligations for your particular bundle.
 
 Decision — no renderer redistribution approval. No standalone binary, Python runtime, third-party plugin or private scene is bundled. Verify the precise linked components, notices, provenance and any obligations for the intended destination before changing that decision.

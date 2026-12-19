@@ -13,10 +13,11 @@ Initial development snapshot · 18 December 2026
 | F · [Motion](MOTION.md) | Joint authoring, constraints, GLB, continuous bounds for supported pairs, event checkpoints and actual modeling activity | Host storage and delivery remain external. No general collision solver |
 | G · [Offline rendering](OFFLINE.md) | Matched OpenUSD and standalone scalar CPU tests on Windows, including two animation poses | Local diagnostic only. No production backend, GPU or distribution clearance |
 | I · [Distribution](RELEASE.md) | Frozen Phase C imports, dependency and notice checks, repeat packing, isolated offline install, typed imports and executable README examples | Local development packages only. No registry publication or engine distribution. |
+| J · [Playground](https://revinous.github.io/Foundry/) | Fox and kinetic sculpture GLBs validated independently, part edits, motion and code replay, reset and reimport | Browser editor, no hosted modeling worker or cloud storage. The sculpture uses the 24-part scene with a new 12-second hinge, separate from the original animated master. |
 
 ## Local reproduction
 
-On Windows with Node 24.18.0, `npm ci --ignore-scripts`, `npm test` (47 passes) and `npm run example` succeeded. A local `npm pack` tarball was installed offline with scripts disabled. Copying the two example modules to the consumer directory and running `node consumer.mjs` reproduced the result. The illustrated balance is original procedural geometry. The sample does not demonstrate continuous clearance or mechanical feasibility.
+On Windows with Node 24.18.0, `npm ci --ignore-scripts`, `npm test` (50 passes) and `npm run example` succeeded. A local `npm pack` tarball was installed offline with scripts disabled. Copying the two example modules to the consumer directory and running `node consumer.mjs` reproduced the result. The illustrated balance is original procedural geometry. The sample does not demonstrate continuous clearance or mechanical feasibility.
 
 The [workflow](https://github.com/Revinous/Foundry/actions/workflows/ci.yml) checks clean builds, tests and the consumer on Windows and Linux. Consult the run for a specific commit before claiming cross-platform results.
 

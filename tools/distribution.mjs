@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 export const sha = bytes => createHash("sha256").update(bytes).digest("hex");
+// Only these independently validated GLB derivatives may be committed as binary fixtures.
+export const modelFiles = {
+  "examples/models/fox.glb.gz": "9b3e9484cef4bf68a360621bffded1e5775f81a6b974a7ec6316e4aa94f5e457",
+  "examples/models/kinetic.glb.gz": "26464760df06b64739e21b043d0bbe1eea08af27a3713d03b96fc70cbcfbf619",
+};
 export const notices = {
   LICENSE: "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b",
   "tools/offline/THREE-LICENSE.txt": "e981c93a41a4ee2785c1ca73b9f0b66959fcb014d9b8a85fb6155aaffd0eaae7",

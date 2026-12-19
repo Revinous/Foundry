@@ -1,3 +1,4 @@
+import { gallery, finishChanges, readModel, sceneCode } from "./playground.mjs";
 import * as T from "./three.module.js";
 import { editMotion } from "./author.mjs";
 import {
@@ -17,6 +18,8 @@ const canvas = $("canvas"),
   seek = $("#seek"),
   play = $("#play");
 const palette = { copper: [0.83, 0.25, 0.09], jade: [0.035, 0.46, 0.31], cobalt: [0.045, 0.15, 0.86] };
+const scenes = new Map();
+let currentKey, original;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 let view,
   scene,
@@ -24,7 +27,6 @@ let view,
   sample,
   clip,
   active = "copper",
-  isSample = false,
   parts = [],
   materials,
   meshes;
@@ -123,6 +125,8 @@ function timeline() {
   $("#clip").hidden = scene.clips.length < 2;
   if (clip) $("#clip").value = clip.id;
   seek.disabled = play.disabled = !clip;
+  seek.hidden = play.hidden = $("output").hidden = !clip;
+  $("#staticHint").hidden = !!clip;
   seek.max = clip?.durationMs ?? 1;
   extremes = clip ? sampleMotion(scene, clip, sample).peak : null;
   $("#extrema").hidden = !extremes;
@@ -155,6 +159,7 @@ $("#clip").onchange = async (e) => {
 
 function inspect() {
   const { selected, isolated } = view.state;
+  $("#palette").hidden = currentKey !== "balance";
   const n = parts.find((n) => n.id === selected);
   $("#component").textContent = n ? label(n) : "Select a component";
   $("#identity").textContent = n
@@ -168,7 +173,9 @@ function inspect() {
     $("#name").textContent = label(m);
     $("#name").title = m.id;
     $("#hex").textContent = hex(m) + (m.baseColorPng ? " · RGB texture" : "");
-    $("#color").style.backgroundColor = hex(m);
+    $("#color").value = hex(m);
+    $("#metallic").value = m.metallic;
+    $("#roughness").value = m.roughness;
     for (const [field, value] of [
       ["#metal", m.metallic],
       ["#rough", m.roughness],
@@ -246,6 +253,7 @@ $("#isolate").onclick = () => {
 $("#clear").onclick = () => select(null);
 $("#reset").onclick = () => {
   view.reset();
+  frameSample();
   inspect();
 };
 for (const prop of ["light", "exposure"])
@@ -319,19 +327,25 @@ $("#motion").onclick = () => {
     selected: view.state.selected,
     commit: async (next, id) => {
       const previous = { scene, id: clip?.id };
-      if (!(await load(next, title, isSample, true, id))) throw Error("Could not display motion");
+      if (!(await load(next, title, currentKey, true, id))) throw Error("Could not display motion");
       undo = previous;
     },
     undo:
       undo &&
       (async () => {
-        if (!(await load(undo.scene, title, isSample, true, undo.id)))
+        if (!(await load(undo.scene, title, currentKey, true, undo.id)))
           throw Error("Could not restore motion");
         undo = undefined;
       }),
   });
 };
-async function load(next, title, example, edit = false, authoredId) {
+function frameSample() {
+  if (currentKey) {
+    const { zoom, yaw, pitch } = gallery[currentKey];
+    view.show(undefined, { zoom, yaw, pitch });
+  }
+}
+async function load(next, title, key, edit = false, authoredId) {
   const resume = edit && frame !== undefined;
   playback(false);
   const hash = await sceneDigest(next),
@@ -346,22 +360,34 @@ async function load(next, title, example, edit = false, authoredId) {
   clip = nextClip;
   sample = at;
   time = t;
-  isSample = example;
+  currentKey = key;
+  if (!edit) {
+    original = scenes.get(key)?.original ?? next;
+    frameSample();
+  }
   materials = new Map(next.materials.map((m) => [m.id, m]));
   meshes = new Map(next.meshes.map((m) => [m.id, m]));
   parts = next.nodes.filter((n) => n.meshId);
-  let selected = edit ? view.state.selected : example ? "weight" : null;
+  let selected = edit ? view.state.selected : gallery[key]?.selected ?? null;
   if (!edit)
     try {
       selected = localStorage.getItem("foundry.selection." + hash) ?? selected;
     } catch {}
   if (!view.show(undefined, { selected: selected || null })) return false;
   $("#title").textContent = title;
-  $("#palette").hidden = !example;
-  $("#sample").hidden = example;
+  if (key) {
+    scenes.set(key, { original, scene });
+    active = Object.keys(palette).find(k => JSON.stringify(palette[k]) ===
+      JSON.stringify(materials.get("copper")?.baseColor));
+  }
+  $("#stats").textContent = parts.length + " parts   ·   " +
+    next.meshes.reduce((s, m) => s + m.indices.length / 3, 0).toLocaleString() + " triangles";
+  for (const button of document.querySelectorAll("[data-model]"))
+    button.setAttribute("aria-pressed", String(key === button.dataset.model));
+  $("#restore").disabled = $("#code").disabled = false;
   $("#alert").hidden = true;
   $("#export").disabled = false;
-  $("#status").textContent = "Scene revision";
+  $("#status").textContent = "Revision";
   $("code").textContent = hash.slice(0, 12);
   for (const key of ["light", "exposure"]) $("#" + key).value = view.state[key];
   $("#search").value = "";
@@ -371,22 +397,32 @@ async function load(next, title, example, edit = false, authoredId) {
   timeline();
   stored();
   await connect();
-  playback(edit ? resume && !authoredId : !!clip && !reduce.matches && example);
+  playback(edit ? resume && !authoredId : !!clip && !reduce.matches && !!key);
   return true;
 }
 async function transaction(work) {
   if (busy) return;
   busy = true;
+  document.querySelector("main").setAttribute("aria-busy", "true");
+  for (const button of document.querySelectorAll("[data-model]")) button.disabled = true;
   try {
     await work();
   } catch (err) {
     error(err.message);
   } finally {
+    document.querySelector("main").removeAttribute("aria-busy");
+    for (const button of document.querySelectorAll("[data-model]")) button.disabled = false;
     busy = false;
   }
 }
-async function example() {
-  let s = balance(),
+async function example(key) {
+  if (scenes.has(key)) return load(scenes.get(key).scene, gallery[key].title, key);
+  if (key !== "balance") {
+    const next = importGLB(await readModel(key)).scene;
+    return load(next, gallery[key].title, key);
+  }
+  const pristine = balance();
+  let s = pristine,
     choice = "copper";
   try {
     const saved = localStorage.getItem("foundry.balance.v1");
@@ -394,18 +430,62 @@ async function example() {
   } catch {}
   if (choice !== "copper")
     s = (await applyEdits(s, finishEdit(s, await sceneDigest(s), palette[choice]))).scene;
-  if (await load(s, "Balance", true)) {
+  if (await load(s, "Balance", key)) {
+    original = scenes.get(key).original = pristine;
     active = choice;
     inspect();
   }
 }
-$("#sample").onclick = () => transaction(example);
+for (const button of document.querySelectorAll("[data-model]"))
+  button.onclick = () => transaction(() => example(button.dataset.model));
+$("#restore").onclick = () => transaction(async () => {
+  if (!original) return;
+  if (await load(original, $("#title").textContent, currentKey)) {
+    if (currentKey === "balance") {
+      active = "copper";
+      try { localStorage.removeItem("foundry.balance.v1"); } catch {}
+    }
+    select(gallery[currentKey]?.selected ?? null);
+  }
+});
+function changeFinish(patch) {
+  transaction(async () => {
+    const edits = finishChanges(scene, view.state.selected, patch);
+    const next = await applyEdits(scene, { base: digest, edits });
+    await load(next.scene, $("#title").textContent, currentKey, true);
+  });
+}
+$("#color").onchange = e => changeFinish({ baseColor: new T.Color(e.target.value).toArray() });
+for (const [key, output] of [["metallic", "#metal"], ["roughness", "#rough"]]) {
+  const input = $("#" + key);
+  input.oninput = () => $(output).textContent = input.value;
+  input.onchange = () => changeFinish({ [key]: +input.value });
+}
+$("#code").onclick = () => {
+  playback(false);
+  $("#snippet").textContent = sceneCode(original, scene, clip, time);
+  $("#copy").textContent = "Copy code";
+  $("#source").showModal();
+};
+$("#dismiss").onclick = () => $("#source").close();
+$("#copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("#snippet").textContent);
+    $("#copy").textContent = "Copied";
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents($("#snippet"));
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    $("#copy").textContent = "Use keyboard to copy";
+  }
+};
 for (const b of document.querySelectorAll(".swatch"))
   b.onclick = () =>
     transaction(async () => {
-      if (!isSample || active === b.id) return;
+      if (currentKey !== "balance" || active === b.id) return;
       const next = await applyEdits(scene, finishEdit(scene, digest, palette[b.id]));
-      if (await load(next.scene, "Balance", true, true)) {
+      if (await load(next.scene, "Balance", "balance", true)) {
         active = b.id;
         inspect();
         try {
@@ -422,7 +502,7 @@ $("#file").onchange = (e) => {
       const next = file.name.toLowerCase().endsWith(".json")
         ? parseScene(await file.text())
         : importGLB(new Uint8Array(await file.arrayBuffer())).scene;
-      await load(next, file.name, false);
+      await load(next, file.name, null);
     });
 };
 $("#export").onclick = () =>
@@ -447,7 +527,8 @@ transaction(async () => {
       else if (r.restored) $("#alert").hidden = true;
     },
   });
-  await example();
+  const requested = location.hash.slice(1);
+  await example(Object.hasOwn(gallery, requested) ? requested : (document.body.dataset.start ?? "balance"));
   new ResizeObserver(() => {
     if (scene && canvas.clientHeight && canvas.clientWidth) view.show();
   }).observe(canvas);
