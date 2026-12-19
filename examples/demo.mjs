@@ -1,3 +1,5 @@
+import { sculptTools, isStroke } from "./sculpt.mjs";
+import { mochiDesign } from "./mochi.mjs";
 import { iris } from "./iris.mjs";
 import { buildDesign, modifyGeometry } from "./dist/geometry.js";
 import { authorMotion } from "./dist/index.js";
@@ -171,7 +173,8 @@ function inspect() {
     ? n.id + " · " + (meshes.get(n.meshId).indices.length / 3).toLocaleString() + " triangles"
     : "Pick a surface or choose from the list.";
   const shared = n && parts.some((other) => other !== n && n.meshId === other.meshId);
-  $("#shape").disabled = !n || shared;
+  $("#sculpt").disabled = $("#shape").disabled = !n || shared;
+  sculpt.refresh();
   $("#shape").title = shared ? "Shared geometry requires a separate binding" : "Edit mesh geometry";
   $("#focus").disabled = $("#isolate").disabled = $("#clear").disabled = !n;
   $("#isolate").setAttribute("aria-pressed", String(isolated));
@@ -305,7 +308,9 @@ canvas.onpointerup = (e) => {
   }
   drag = null;
 };
-canvas.ondblclick = () => view.focus();
+canvas.ondblclick = () => {
+  if ($("#brushes").hidden) view.focus();
+};
 canvas.onkeydown = (e) => {
   if (!scene) return;
   const dir = { ArrowLeft: [-14, 0], ArrowRight: [14, 0], ArrowUp: [0, -14], ArrowDown: [0, 14] }[e.key];
@@ -324,6 +329,7 @@ canvas.onkeydown = (e) => {
 };
 
 $("#motion").onclick = () => {
+  sculpt.finish();
   if (busy) return;
   playback(false);
   const title = $("#title").textContent;
@@ -353,6 +359,7 @@ function frameSample() {
   }
 }
 async function load(next, title, key, edit = false, authoredId) {
+  if (!edit) sculpt.finish();
   const resume = edit && frame !== undefined;
   playback(false);
   const hash = await sceneDigest(next),
@@ -429,6 +436,7 @@ async function transaction(work) {
 }
 async function example(key) {
   if (scenes.has(key)) return load(scenes.get(key).scene, gallery[key].title, key);
+  if (key === "mochi") return load(buildDesign(mochiDesign()), gallery.mochi.title, key);
   if (key === "iris") return load(iris({ buildDesign, authorMotion }), gallery.iris.title, key);
   if (key !== "balance") {
     const next = importGLB(await readModel(key)).scene;
@@ -481,7 +489,47 @@ for (const [key, output] of [
   input.oninput = () => ($(output).textContent = input.value);
   input.onchange = () => changeFinish({ [key]: +input.value });
 }
+const sculpt = sculptTools({
+  canvas,
+  hit: (x, y) => view.surfaceHit(x, y),
+  selected: () => {
+    const node = parts.find((n) => n.id === view.state.selected);
+    if (!node || $("#sculpt").disabled) return null;
+    return {
+      id: node.id,
+      name: label(node),
+      mesh: meshes.get(node.meshId),
+      stack: shapes.get(node.meshId) ?? [],
+    };
+  },
+  pause: () => playback(false),
+  blocked: () => busy,
+  commit: async (part, stack) => {
+    let success = false,
+      error;
+    await transaction(async () => {
+      try {
+        const source = original.meshes.find((m) => m.id === part.mesh.id);
+        const value = stack.length ? modifyGeometry(source, stack) : source;
+        const next = await applyEdits(scene, {
+          base: digest,
+          edits: [{ op: "replace", table: "meshes", value }],
+        });
+        if (await load(next.scene, $("#title").textContent, currentKey, true)) {
+          if (stack.length) shapes.set(value.id, stack);
+          else shapes.delete(value.id);
+          success = true;
+        }
+      } catch (err) {
+        error = err;
+      }
+    });
+    if (error) throw error;
+    return success;
+  },
+});
 $("#shape").onclick = () => {
+  sculpt.finish();
   if (busy) return;
   playback(false);
   const node = parts.find((n) => n.id === view.state.selected);
@@ -513,6 +561,7 @@ $("#shape").onclick = () => {
           const degrees = +$("#" + kind).value;
           if (degrees) stack.push({ kind, radians: degrees * radians });
         }
+        stack.push(...(shapes.get(mesh.id) ?? []).filter(isStroke));
         const value = stack.length ? modifyGeometry(mesh, stack) : mesh;
         const next = await applyEdits(scene, {
           base: digest,

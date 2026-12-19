@@ -1,3 +1,5 @@
+import { sculpt, type Sculpt } from "./geometry-sculpt.js";
+export { inspectTopology, type Sculpt } from "./geometry-sculpt.js";
 import type { Mesh, Scene, Vec3 } from "./types.js";
 import { check, identifier, record, validateScene } from "./scene.js";
 import { sections, type SectionShape } from "./geometry-sections.js";
@@ -21,6 +23,7 @@ export { bezierPoint, type Profile, type Bezier, type SectionShape } from "./geo
 export type { Primitive, BooleanShape } from "./geometry-boolean.js";
 export type GeometryBudget = Partial<Budget>;
 export type Modifier =
+  | Sculpt
   | { kind: "subdivide"; levels: number; scheme: "linear" | "loop" }
   | { kind: "twist" | "bend"; radians: number }
   | { kind: "taper"; factor: number };
@@ -93,8 +96,12 @@ function subdivide(s: Surface, smooth: boolean, limits: Budget): Surface {
 
 function modify(s: Surface, modifiers: readonly Modifier[], limits: Budget): Surface {
   check(Array.isArray(modifiers), "modifiers", "expected list");
-  let work = 0;
+
   for (const op of modifiers as readonly Modifier[]) {
+    if (op.kind === "sculpt" || op.kind === "refine") {
+      sculpt(s, op, limits);
+      continue;
+    }
     if (op.kind === "subdivide") {
       record(op, "subdivide", ["kind", "levels", "scheme"]);
       check(op.scheme === "loop" || op.scheme === "linear", "subdivide", "unsupported scheme");
@@ -105,7 +112,8 @@ function modify(s: Surface, modifiers: readonly Modifier[], limits: Budget): Sur
     }
     check(["bend", "twist", "taper"].includes(op.kind), "modifier", "unknown deformation");
     record(op, "deformation", ["kind", op.kind === "taper" ? "factor" : "radians"]);
-    reserve((work += s.points.length), limits.samples);
+    reserve(s.points.length, limits.samples);
+    limits.samples -= s.points.length;
     let low = Infinity,
       high = -Infinity;
     for (const [, y] of s.points) {
@@ -177,7 +185,7 @@ function finish(s: Surface, id: string, name: string | undefined, shading: strin
     ...identity,
     indices: s.indices,
     positions: points.flat(),
-    normals: normals.flatMap(unit),
+    normals: normals.flatMap((n, i) => s.authored?.[i] ?? unit(n)),
     ...(s.uv ? { uv: s.uv } : {}),
   };
 }
@@ -200,9 +208,19 @@ export function modifyGeometry(mesh: Mesh, modifiers: readonly Modifier[], optio
   const points: Vec3[] = [];
   for (let i = 0; i < mesh.positions.length; i += 3)
     points.push([mesh.positions[i]!, mesh.positions[i + 1]!, mesh.positions[i + 2]!]);
-  const surface = { points, indices: mesh.indices.slice(), ...(mesh.uv ? { uv: mesh.uv.slice() } : {}) };
+  const surface: Surface = {
+    points,
+    indices: mesh.indices.slice(),
+    ...(mesh.uv ? { uv: mesh.uv.slice() } : {}),
+  };
   check(Array.isArray(modifiers) && modifiers.length > 0, "modifiers", "missing edit");
-  return finish(modify(surface, modifiers, limits), mesh.id, mesh.name, "smooth", false);
+  // Keep artist-supplied normals away from the edited faces, including UV splits.
+  const local = modifiers.every((m) => m.kind === "sculpt" || m.kind === "refine");
+  const input = mesh.normals;
+  if (local && input)
+    surface.authored = points.map((_, i) => [input[i * 3]!, input[i * 3 + 1]!, input[i * 3 + 2]!]);
+  const result = finish(modify(surface, modifiers, limits), mesh.id, mesh.name, "smooth", false);
+  return local ? { ...result, positions: surface.points.flat() } : result;
 }
 
 export function buildDesign(design: Design, options: GeometryBudget = {}): Scene {

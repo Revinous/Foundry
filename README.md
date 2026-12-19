@@ -30,6 +30,8 @@ Pick a model. No installation or account required.
 
 The [native geometry module](docs/GEOMETRY.md) turns curves and profile sections into editable meshes. Sweep a blade along a Bézier curve, bevel a base, cut a hole or twist a single part. Use it in Node.js or a browser without installing a modeling engine.
 
+Try **Mochi** in the local inspector. Select **Sculpt** and draw on the moon rabbit’s forehead. Add fine grain, mirror a stroke or refine just one patch. **Code** gives you the [replayable brush recipe](docs/GEOMETRY.md#organic-shapes-and-brushes). **Save GLB** keeps the finished mesh.
+
 In the local inspector select **Iris** to see a 24-part sculpture built from a recipe. Select a blade, click **Shape** and change its taper. The other blades keep their original geometry as the assembly moves.
 
 ## Run the inspector locally

@@ -4,6 +4,8 @@ import { add, sub, mul, cross, dot, positive, count, vector, reserve, edge } fro
 import { check, record } from "./scene.js";
 
 export type Primitive = { center: Vec3 } & (
+  | { kind: "ellipsoid"; radii: Vec3 }
+  | { kind: "capsule"; halfAxis: Vec3; radius: number }
   | { kind: "sphere"; radius: number }
   | { kind: "box"; size: Vec3 }
   | { kind: "cylinder"; height: number; radius: number }
@@ -11,13 +13,42 @@ export type Primitive = { center: Vec3 } & (
 export type BooleanShape = {
   kind: "boolean";
   seed: Primitive;
-  steps: readonly { op: "union" | "subtract" | "intersect"; solid: Primitive }[];
+  steps: readonly (
+    | { op: "union" | "subtract" | "intersect"; solid: Primitive }
+    | { op: "blend"; solid: Primitive; width: number }
+  )[];
   resolution: number;
 };
 
 function primitive(s: Primitive) {
   vector(s.center);
   const [x, y, z] = s.center;
+  if (s.kind === "ellipsoid") {
+    record(s, "ellipsoid", ["kind", "center", "radii"]);
+    vector(s.radii);
+    for (const r of s.radii) positive(r);
+    const [u, v, w] = s.radii;
+    // Scale the implicit field into local length units. This is not an exact distance.
+    return {
+      half: s.radii,
+      distance: (a: number, b: number, c: number) =>
+        (Math.hypot((a - x) / u, (b - y) / v, (c - z) / w) - 1) * Math.min(u, v, w),
+    };
+  }
+  if (s.kind === "capsule") {
+    record(s, "capsule", ["kind", "center", "halfAxis", "radius"]);
+    vector(s.halfAxis);
+    const r = positive(s.radius),
+      [u, v, w] = s.halfAxis;
+    const d = positive(u * u + v * v + w * w);
+    return {
+      half: [Math.abs(u) + r, Math.abs(v) + r, Math.abs(w) + r] as Vec3,
+      distance: (a: number, b: number, c: number) => {
+        const t = Math.max(-1, Math.min(1, ((a - x) * u + (b - y) * v + (c - z) * w) / d));
+        return Math.hypot(a - x - u * t, b - y - v * t, c - z - w * t) - r;
+      },
+    };
+  }
   if (s.kind === "sphere") {
     record(s, "sphere", ["kind", "center", "radius"]);
     const r = positive(s.radius);
@@ -64,17 +95,22 @@ export function booleanSurface(shape: BooleanShape, budget: Budget): Surface {
     hi = [...add(shape.seed.center, base.half)];
   check(Array.isArray(shape.steps), "boolean", "expected operation list");
   const steps = shape.steps.map((step) => {
-    record(step, "step", ["op", "solid"]);
+    record(step, "step", step.op === "blend" ? ["op", "solid", "width"] : ["op", "solid"]);
     const { op, solid } = step;
-    check(op === "union" || op === "subtract" || op === "intersect", "boolean", "unknown operation");
+    check(
+      op === "blend" || op === "union" || op === "subtract" || op === "intersect",
+      "boolean",
+      "unknown operation",
+    );
     const { half, distance } = primitive(solid);
-    if (op === "union") {
+    const width = op === "blend" ? positive(step.width) : 0;
+    if (op === "union" || op === "blend") {
       for (let i = 0; i < 3; i++) {
-        lo[i] = Math.min(lo[i]!, solid.center[i]! - half[i]!);
-        hi[i] = Math.max(hi[i]!, solid.center[i]! + half[i]!);
+        lo[i] = Math.min(lo[i]!, solid.center[i]! - half[i]!) - width / 4;
+        hi[i] = Math.max(hi[i]!, solid.center[i]! + half[i]!) + width / 4;
       }
     }
-    return { op, distance, changed: false };
+    return { op, width, distance, changed: false };
   });
   const range = hi.map((v, i) => v - lo[i]!);
   const pitch = positive(Math.max(...range) / count(shape.resolution));
@@ -90,15 +126,33 @@ export function booleanSurface(shape: BooleanShape, budget: Budget): Surface {
     lo[1]! + ((Math.floor(k / nx) % ny) - 0.5) * pitch,
     lo[2]! + (Math.floor(k / plane) - 0.5) * pitch,
   ];
+  const blending = steps.some((step) => step.width);
   const samples = new Float64Array(plane * nz);
   for (let k = 0; k < samples.length; k++) {
     const [x, y, z] = position(k);
     let v = base.distance(x, y, z);
     for (const step of steps) {
       const w = step.distance(x, y, z);
-      const next = step.op === "union" ? Math.min(v, w) : Math.max(v, step.op === "subtract" ? -w : w);
+      const next =
+        step.op === "blend"
+          ? Math.min(v, w) - Math.max(0, step.width - Math.abs(v - w)) ** 2 / (4 * step.width)
+          : step.op === "union"
+            ? Math.min(v, w)
+            : Math.max(v, step.op === "subtract" ? -w : w);
       if (next < -pitch * 1e-8 !== v < -pitch * 1e-8) step.changed = true;
       v = next;
+    }
+    if (blending && v <= 0) {
+      check(
+        k % nx !== 0 &&
+          k % nx !== nx - 1 &&
+          Math.floor(k / nx) % ny !== 0 &&
+          Math.floor(k / nx) % ny !== ny - 1 &&
+          k >= plane &&
+          k < plane * (nz - 1),
+        "blend",
+        "sampling domain clipped",
+      );
     }
     samples[k] = Math.abs(v) < pitch * 1e-8 ? 0 : v;
   }

@@ -151,6 +151,16 @@ The [Node adapter contract](MODELING.md) describes execution, limits and recover
 
 **Boundary** — Native procedural modeling and editing. Exact mesh Boolean operations, authoring UV charts, global collision tests and installed client integration need separate qualification.
 
+### L · [Organic modeling and sculpting](GEOMETRY.md#organic-shapes-and-brushes)
+
+**Owner** — Geometry and viewer maintainers. Keep edits replayable through the existing modeling journal and baked GLB interchange.
+
+- Blend ellipsoids and capsules into a continuous surface. Provide a procedural model that exposes its components for inspection.
+- Pick on a posed mesh, apply local brushes, mirror strokes and add seeded detail. Refine a patch across split UV charts. Keep seams closed and reject inverted faces.
+- Exercise misses, undo, redo, reset, budget rejection and GLB reopening. Check motion and unaffected components independently. Verify replay of an archived stroke without another evaluation.
+
+**Boundary** — Local triangular refinement and brush editing. Global retopology, collision guarantees and a production client rollout remain separate work.
+
 ## Reproduction and evidence
 
 From a clean checkout run `npm ci --ignore-scripts`, `npm test`, `npm run example` and `npm run demo`. Inspect [current evidence](STATUS.md) before choosing work. Record failures even when a later attempt succeeds. A recommended evidence row contains the input hash, commit, host and tool versions, execution path, expected and observed effects, retained artifacts, failures, and next unverified boundary.

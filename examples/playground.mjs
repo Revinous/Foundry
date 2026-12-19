@@ -1,5 +1,6 @@
 // Only fixed, first-party samples can be fetched. User files stay in this tab.
 export const gallery = {
+  mochi: { title: "Mochi", selected: "coat", zoom: 0.94, yaw: 0.28, pitch: 0.14 },
   iris: { title: "Iris", selected: "petal-0", zoom: 0.97, yaw: 0.15, pitch: 0.38 },
   fox: { title: "Porcelain Fox", selected: "crescent", zoom: 1.12, yaw: 0.31, pitch: 0.24 },
   kinetic: { title: "Kinetic Sculpture", selected: "counterweight", zoom: 1.08, yaw: 0.38, pitch: 0.19 },

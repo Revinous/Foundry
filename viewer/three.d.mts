@@ -30,6 +30,7 @@ export type Capture = { ok: false } | {
 export interface Viewport {
   replace(scene: Scene, revision: string, pose: Pose, options?: { preserve?: boolean }): Promise<boolean>;
   show(pose?: Pose, patch?: Partial<ViewState>): boolean;
+  surfaceHit(u: number, v: number): { id: string; point: [number,number,number]; unitsPerPixel: number } | null;
   pick(u: number, v: number): string | null;
   pan(dx: number, dy: number): boolean;
   focus(id?: string): boolean;

@@ -126,8 +126,7 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
   function check() {
     if (shaderError || renderer.info.programs.some((program) => program.diagnostics?.runnable === false))
       throw new Error("Shader compilation failed");
-    if (lost || gl.isContextLost() || gl.getError() !== gl.NO_ERROR)
-      throw new Error("Graphics device failed");
+    if (lost || gl.isContextLost() || gl.getError() !== gl.NO_ERROR) throw new Error("Graphics device failed");
     if (!renderer.info.render.triangles) throw new Error("No triangles drawn");
   }
   function draw(model, pose, p, capture = false) {
@@ -225,15 +224,30 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
       return false;
     }
   }
-  function pick(u, v) {
+  function intersect(u, v) {
     if (!current || failed) return null;
     ray.setFromCamera(new T.Vector2(2 * u - 1, 1 - 2 * v), camera);
     return (
       ray.intersectObjects(
         [...current.parts.values()].filter((o) => o.visible),
         false,
-      )[0]?.object.userData.id ?? null
+      )[0] ?? null
     );
+  }
+  function pick(u, v) {
+    return intersect(u, v)?.object.userData.id ?? null;
+  }
+  // Store brush positions in mesh coordinates, even when an ancestor is animated.
+  function surfaceHit(u, v) {
+    const hit = intersect(u, v);
+    if (!hit) return null;
+    const object = hit.object;
+    const local = object.worldToLocal(hit.point.clone());
+    const right = new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    const across = object.worldToLocal(
+      hit.point.clone().addScaledVector(right, (camera.right - camera.left) / canvas.clientWidth),
+    );
+    return { id: object.userData.id, point: local.toArray(), unitsPerPixel: local.distanceTo(across) };
   }
   function focus(id = prefs.selected) {
     if (!current?.parts.has(id)) return false;
@@ -322,6 +336,7 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
     replace,
     show,
     pick,
+    surfaceHit,
     pan,
     focus,
     reset,

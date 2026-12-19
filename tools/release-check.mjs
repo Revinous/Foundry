@@ -94,11 +94,14 @@ try {
     import { importGLB } from "@revinous/foundry";
     import { readFileSync } from "node:fs";
     import { sceneAdapter, geometryAdapter } from "@revinous/foundry/modeling";
-    import { buildGeometry } from "@revinous/foundry/geometry";
+    import { buildGeometry, inspectTopology, modifyGeometry } from "@revinous/foundry/geometry";
     const block = buildGeometry({ id: "body", shape: {
       kind: "extrude", profile: [[0,0], [1,0], [0,1]], height: 1
     } });
     assert.equal(block.indices.length, 24);
+    const refined = modifyGeometry(block, [{ kind: "refine", centers: [[0, 0, 0]], radius: 0.2 }]);
+    assert.equal(inspectTopology(refined).boundaryEdges, 0);
+    assert(refined.indices.length > block.indices.length);
     assert.deepEqual(geometryAdapter().capabilities, ["create", "revise"]);
     import { createViewport } from "@revinous/foundry/viewer";
     assert.equal(typeof createViewport, "function");

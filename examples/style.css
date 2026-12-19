@@ -576,6 +576,7 @@ footer a {color:#c4c1c3;}
 pre {border-radius:.6rem;background:#0e0e11;color:#ffd0ac;font-size:.85rem;overflow:auto;max-height:53dvh;padding:1rem}
 main[aria-busy=true] .scene-title::after {content:"Loading…";color:var(--accent);font-size:.8rem}
 @media(max-width:65rem) {
+  nav svg {display:none}
   .product,.hint {display:none}
   nav button {padding:.4rem .52rem}
 }
@@ -641,5 +642,23 @@ body {container-type:inline-size}
 #shape-title {overflow-wrap:anywhere}
 #shape-problem {color:var(--accent)}
 #shape-problem:empty {display:none}
-@media (max-width: 31rem) {nav svg {display:none}}
+@media (max-width: 31rem) {nav {flex-wrap:wrap} nav svg {display:none}}
 @container (max-width: 22rem) {nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Brush controls occupy the timeline slot while playback is paused. */
+#brushes {padding:.72rem 1rem; background:#19191c; border-top:1px solid var(--line)}
+#brushes:not([hidden]) + .timeline {display:none}
+.brush-controls,.brush-info {display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;}
+.brush-controls label {display:grid; gap:.15rem; min-width:0; color:#ceced4; font-size:.73rem}
+.brush-controls label:has(input[type=range]) {flex:1;min-width:5rem;}
+.brush-controls .mirror {display:flex;align-items:center;}
+.brush-controls input {accent-color:var(--accent)}
+.brush-controls button {padding:.48rem .66rem}
+.brush-info {justify-content:space-between;color:var(--muted);font-size:.75rem;margin-top:.45rem}
+#brush-state {color:var(--accent)}
+#cursor {position:absolute;pointer-events:none;translate:-50% -50%;border:1.5px solid #fff;box-shadow:0 0 0 1px #0008,inset 0 0 0 1px #0008;background:#ffab7015;border-radius:50%}
+canvas.painting {cursor:crosshair}
+.stage:has(canvas.painting) .hint {display:none}
+.actions {flex-wrap:wrap;gap:.3rem}
+.actions button {min-width:max-content}
+@media(max-width:54rem) { #brushes {padding:.55rem} .brush-controls {gap:.4rem} }

@@ -8,7 +8,7 @@ Run `npm ci --ignore-scripts` and `npm run demo` in a checkout. Select **Iris**.
 
 1. Select **Enamel blade 1** and choose **Shape**. Try Loop subdivision, 1.35 top scale and 30 degrees of twist. Apply the change and scrub the animation.
 2. Use **Code** to copy the replay function. Pass in the original scene before the edits. The function uses the modifier list to reconstruct each changed mesh.
-3. Return to Shape, choose **Reset values** and apply to restore just this mesh. **Reset model** resets the entire example. Edits in each gallery tab last until reload.
+3. Return to Shape, choose **Reset values** and apply to clear the Shape settings. This keeps any subsequent sculpt strokes. **Reset model** resets the entire example. Edits in each gallery tab last until reload.
 4. **Save GLB** preserves the resulting geometry, bindings and supported motion. Keep the design JSON and any modifier stacks separately for procedural editing. Importing a GLB starts from its baked mesh.
 
 ## A first mesh
@@ -65,7 +65,39 @@ const washer = buildGeometry({
 console.log(washer.indices.length / 3);
 ```
 
-Boolean operands are spheres with radius, Y-axis cylinders with radius and height, or axis-aligned boxes with full XYZ size. Each has a center. Use `union`, `subtract` or `intersect`. Resolution specifies cells across the longest extent of the seed and unions. A step that changes no sampled inside/outside classifications fails. Even a successful operation can lose details below the grid pitch. Compare several resolutions for critical dimensions. There is no exact CAD or arbitrary mesh Boolean guarantee.
+Boolean operands include spheres with radius, Y-axis cylinders with radius and height, axis-aligned boxes with full XYZ size, ellipsoids with XYZ radii and capsules with a radius and nonzero half-axis vector. Each has a center. Use `union`, `subtract`, `intersect` or `blend`. Resolution specifies cells across the longest extent of the seed and unions. A step that changes no sampled inside/outside classifications fails. Even a successful operation can lose details below the grid pitch. Compare several resolutions for critical dimensions. There is no exact CAD or arbitrary mesh Boolean guarantee.
+
+## Organic shapes and brushes
+
+Mochi uses a single continuous mesh for its ears, head and body. Two capsules blend into an ellipsoid. A capsule runs from `center - halfAxis` to `center + halfAxis` with a rounded cap at each end. Blend width controls a smooth minimum of the sampled fields. Ellipsoid distance is approximate, so measure the result if dimensions matter.
+
+```js
+import { buildGeometry, inspectTopology, modifyGeometry } from "@revinous/foundry/geometry";
+
+const clay = buildGeometry({
+  id: "bud",
+  shape: {
+    kind: "boolean", resolution: 24,
+    seed: { kind: "ellipsoid", radii: [1, .64, .7], center: [0, 0, 0] },
+    steps: [{
+      op: "blend", width: .31,
+      solid: { kind: "capsule", center: [.11, .77, 0], halfAxis: [.2, .5, 0], radius: .26 }
+    }]
+  }
+});
+const patch = { centers: [clay.positions.slice(0, 3)], radius: .16 };
+const edited = modifyGeometry(clay, [
+  { kind: "refine", ...patch },
+  { kind: "sculpt", brush: "detail", strength: .12, seed: 81, spacing: .06, ...patch }
+]);
+console.log(inspectTopology(edited));
+```
+
+- A stroke supplies one or more local XYZ centers and a positive radius in metres. The strongest dab at each vertex determines its falloff. Optional `mirrorX` reflects centers around local X = 0. Strength is greater than zero and at most one.
+- `inflate` and `carve` displace along the brush-scale surface normal. `smooth` moves toward the one-ring neighbor average. `pinch` pulls toward the closest dab. Grain uses `detail` with integer seed and positive lattice spacing. Strokes use spherical influence and can reach through thin surfaces of the same mesh.
+- `refine` splits intersected triangles and stitches adjacent triangles at shared edge midpoints. Exact position matches move together, including coincident pieces within a mesh. UV indices stay separate. Local edits retain authored normals outside changed faces. Folded faces, misses and no-op strokes fail.
+- `inspectTopology` distinguishes indexed vertex count from distinct positions. It counts open edges, edges with more than two uses, same-direction pairs and degenerate faces after matching exact positions. It cannot detect every non-manifold vertex, self-intersection or separation between shells.
+- Keep the starting mesh and ordered strokes for replay. Shape settings run before strokes. Changing those settings can move the surface away from a recorded center. Undo the affected strokes first if necessary.
 
 ## Mesh edits
 

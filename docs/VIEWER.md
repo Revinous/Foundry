@@ -1,5 +1,10 @@
 # Inspect a model
 
+**Try a local sculpt.** Open **Mochi** in the local Playground and choose **Sculpt** with Celadon body selected. Drag on the forehead, then release to apply a single stroke. Adjust Radius and Strength, try Mirror X, or use Refine to add triangles locally. Alt-drag orbits and Shift-drag pans. Escape on the canvas cancels an active stroke or exits the tools. Undo works on the component’s stroke stack. Redo lasts until you make a new stroke or leave sculpt mode.
+
+Playback pauses for sculpting. `surfaceHit(u, v)` takes normalized viewport coordinates from the upper left. It returns the closest visible part ID, the intersection in that part’s local coordinates and horizontal local units per CSS pixel, or null on a miss. A circular cursor estimates the radius on unevenly scaled surfaces. Shared mesh bindings require a separate mesh before editing. See [organic shapes and brushes](GEOMETRY.md#organic-shapes-and-brushes) for the recipe format and limits.
+
+
 Launch the [Playground](https://revinous.github.io/Foundry/) in a modern browser with WebGL 2 and gzip decompression support. Or run `npm run demo` after installing development dependencies. Open the printed loopback URL. **Open GLB** accepts the [supported GLB profile](GLB.md) or a Foundry scene JSON file. Use trusted local inputs. The browser decodes embedded images and samples animation in memory. It never runs a recipe. Keep the source and snapshot separately. **Save GLB** downloads a derivative of the entire scene, including hidden parts and every clip.
 
 ### Controls

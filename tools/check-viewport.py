@@ -76,7 +76,11 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as scratch:
     assert p.inner_text("#component") == "pivot-cap"
     p.click("#isolate")
     p.click("#focus")
+    p.click("#sculpt")
+    expect(p.locator("#brushes")).to_be_visible()
     assert p.evaluate("document.documentElement.scrollWidth<=390")
+    c.press("Escape")
+    expect(p.locator("#brushes")).to_be_hidden()
     p.goto(url)
     p.wait_for_selector('#copper[aria-pressed="true"]')
     p.click("#motion")
@@ -154,6 +158,69 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as scratch:
     p.set_input_files("#file", sculpture)
     expect(p.locator("#title")).to_have_text("iris.glb")
     expect(p.locator("#clip")).to_have_value("bloom")
+    for model, part, offset in [("fox", "head", 0), ("kinetic", "counterweight", 88)]:
+        p.click(f'[data-model="{model}"]')
+        p.click(f'[data-id="{part}"]')
+        if offset:
+            p.click("#high")
+        p.click("#isolate")
+        p.click("#focus")
+        p.click("#sculpt")
+        expect(p.locator("#topology")).to_contain_text("0 open edges")
+        start = p.inner_text("footer code")
+        box = c.bounding_box()
+        x, y = box["x"] + box["width"]/2, box["y"] + box["height"]/2
+        p.mouse.click(box["x"]+35, y)
+        expect(p.locator("#brush-state")).to_contain_text("Draw directly")
+        assert p.inner_text("footer code") == start
+        p.mouse.move(x+offset-16, y)
+        p.mouse.down()
+        p.mouse.move(x+offset+16, y, steps=6)
+        p.mouse.up()
+        expect(p.locator("#brush-state")).to_contain_text("1 stroke")
+        changed = p.inner_text("footer code")
+        assert changed != start
+        if offset:
+            expect(p.locator("#seek")).to_have_value("3000")
+        p.click("#back-stroke")
+        expect(p.locator("footer code")).to_have_text(start)
+        p.click("#next-stroke")
+        expect(p.locator("footer code")).to_have_text(changed)
+        if not offset:
+            p.select_option("#brush", "refine")
+            p.mouse.click(x, y)
+            expect(p.locator("#brush-state")).to_contain_text("2 strokes")
+            expect(p.locator("#topology")).to_contain_text("0 open edges")
+            p.click("#back-stroke")
+            expect(p.locator("footer code")).to_have_text(changed)
+        p.click("#done-sculpt")
+        with p.expect_download() as brushed:
+            p.click("#export")
+        out = Path(scratch) / f"{model}-edited.glb"
+        brushed.value.save_as(out)
+        p.click("#restore")
+        expect(p.locator("footer code")).to_have_text(start)
+        p.set_input_files("#file", out)
+        expect(p.locator("#title")).to_have_text(out.name)
+        # GLB rounds generated normals to float32. Compare both saved files at interchange precision.
+        with p.expect_download() as repeated:
+            p.click("#export")
+        assert repeated.value.path().read_bytes() == out.read_bytes()
+    p.set_viewport_size({"width": 1160, "height": 800})
+    p.click('[data-model="mochi"]')
+    expect(p.locator("#title")).to_have_text("Mochi")
+    p.click("#sculpt")
+    start = p.inner_text("footer code")
+    for brush in ["inflate", "carve", "detail", "pinch", "smooth", "refine"]:
+        p.select_option("#brush", brush)
+        # Forehead, above the two black glass eyes.
+        p.mouse.click(430, 328)
+        expect(p.locator("#brush-state")).to_contain_text("1 stroke")
+        expect(p.locator("#topology")).to_contain_text("0 open edges · 0 defects")
+        p.click("#back-stroke")
+        expect(p.locator("footer code")).to_have_text(start)
+    p.click("#done-sculpt")
+    p.set_viewport_size({"width": 1280, "height": 850})
     p.click('[data-model="balance"]')
     expect(p.locator("#title")).to_have_text("Balance")
     p.evaluate("""() => {

@@ -105,6 +105,14 @@ Windows x64, Node 24.18.0, development tree based on 0f11ee2. Run `npm test` and
 
 The local Chromium check exercised a rejected edit, Loop subdivision, taper and twist, gallery switching, restoration of the initial digest, GLB export and reimport with motion. Narrow checks used 390 CSS pixels at normal and 150% root text. These checks cover mechanics, not artistic scoring, manufacturing tolerances or host rollout.
 
+## Phase L verification
+
+Windows x64, Node 24.18.0, development tree based on dbbe7e5. The 62 tests include six organic modeling cases. The editable Mochi example has 19 parts and 54,192 triangles. Its blended body has 27,832 triangles with no open, inconsistent or overused edges or degenerate faces. Tests cover split UV charts, local subdivision, mirrored detail, out-of-budget proposals and face reversal. The Iris journal reopened a single blade edit, replayed with no new evaluation and matched 194 sampled poses after GLB interchange.
+
+Chromium 156 with SwiftShader exercised all five brushes and local refinement on Mochi. Early Carve and Grain strokes folded thin triangles. Interpolating face normals at brush scale resolved those observed failures with the reversal guard enabled. A drag on the fox head and another on the kinetic counterweight at 3 s each survived undo, redo, reset and GLB reopening. An initial exact comparison of in-memory digests across GLB conversion failed. The browser checks exact digests for undo and redo and byte-identical re-export at GLB precision after reimport. The toolbar also opened and closed at 390 CSS pixels with 150% root text without horizontal overflow.
+
+This evidence covers local editing, interchange and playback. It does not measure production GPU performance or qualify an installed host.
+
 ## Next engineering gate
 
 Registry publication requires a separate maintainer decision. Consumer hardware budgets and engine distribution qualification remain open.

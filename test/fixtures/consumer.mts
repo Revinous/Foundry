@@ -1,7 +1,7 @@
 // Copied to an empty consumer with only the packed library installed.
 import { applyEdits, compileSampler, sceneDigest } from "@revinous/foundry";
 import { balance, finishEdit } from "@revinous/foundry/examples/balance";
-import { buildGeometry, modifyGeometry } from "@revinous/foundry/geometry";
+import { buildGeometry, modifyGeometry, inspectTopology, type Sculpt } from "@revinous/foundry/geometry";
 import { createModeler, geometryAdapter, sceneAdapter } from "@revinous/foundry/modeling";
 import { createViewport, sampleMotion } from "@revinous/foundry/viewer";
 const part = buildGeometry({
@@ -17,6 +17,11 @@ const part = buildGeometry({
   },
 });
 modifyGeometry(part, [{ kind: "bend", radians: 0.1 }]);
+const stroke: Sculpt = {
+  kind: "sculpt", brush: "detail", strength: 0.1, seed: 3, spacing: 0.1,
+  centers: [[0, 0, 0]], radius: 1, mirrorX: true,
+};
+inspectTopology(modifyGeometry(part, [stroke]));
 geometryAdapter({ triangles: 5000 });
 const scene = balance();
 const base = await sceneDigest(scene);
