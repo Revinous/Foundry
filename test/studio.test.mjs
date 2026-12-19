@@ -200,3 +200,16 @@ test("independent review enforces all eight gates, rejects regression and resume
   await assert.rejects(refineStudio(stopped), /Unconfirmed/);
   assert.equal(failures, 1);
 });
+
+test("station tessellation preserves authoring data, joints, IDs and materials", () => {
+  const copy = structuredClone(studio);
+  const original = compileStudio(copy);
+  const mobile = compileStudio(copy, 0.6);
+  assert.deepEqual(mobile.nodes, original.nodes);
+  assert.deepEqual(mobile.clips, original.clips);
+  assert.deepEqual(mobile.materials, original.materials);
+  assert.ok(mobile.meshes.some((m, i) => m.indices.length < original.meshes[i].indices.length));
+  assert.deepEqual(compileStudio(copy, 1), original);
+  assert.deepEqual(copy, studio);
+  assert.throws(() => compileStudio(copy, NaN), /density/);
+});

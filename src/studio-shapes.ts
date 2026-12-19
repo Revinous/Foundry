@@ -1,3 +1,4 @@
+import { count } from "./geometry-core.js";
 import { check } from "./scene.js";
 import { add, sub, cross, unit, dot, mul, positive, finite, vector } from "./geometry-core.js";
 import { buildGeometry, recalculateNormals, type Primitive, type BooleanShape } from "./geometry.js";
@@ -37,7 +38,7 @@ function primitive(a: unknown): Primitive {
   check(name === "block", "solid", "unknown solid");
   return { kind: "box", center, size: xyz(q) };
 }
-function path(rows: unknown, loft: boolean) {
+function path(rows: unknown, loft: boolean, steps: number) {
   check(Array.isArray(rows) && rows.length >= 2 && rows.length <= 512, "path", "expected 2..512 sections");
   const width = rows[0]?.length;
   check(width === 5 || (!loft && width === 4), "path", "invalid section");
@@ -53,8 +54,8 @@ function path(rows: unknown, loft: boolean) {
       c = rows[i + 1],
       d = rows[Math.min(i + 2, rows.length - 1)];
     if (loft) check(b[0] < c[0], "loft", "heights must increase");
-    for (let k = 0; k < 5; k++) {
-      const t = k / 5;
+    for (let k = 0; k < steps; k++) {
+      const t = k / steps;
       out.push(
         b.map((v: number, j: number) => {
           const w = c[j];
@@ -93,7 +94,8 @@ function rings(id: string, rows: number[][], tube: boolean, n = 24): Mesh {
   for (let i = 1; i < n - 1; i++) indices.push(0, i, i + 1, last, last + i + 1, last + i);
   return { id, positions, indices };
 }
-export function makeShape(id: string, args: unknown): Mesh {
+export function makeShape(id: string, args: unknown, density = 1): Mesh {
+  const sides = (count: number) => 4 * Math.max(2, Math.round((count * density) / 4));
   check(Array.isArray(args), "shape", "expected array");
   const [name, a, b, c, d] = args;
   let mesh: Mesh,
@@ -112,13 +114,26 @@ export function makeShape(id: string, args: unknown): Mesh {
       );
       return { op: row[0], solid: primitive(row[1]), ...(row.length === 3 ? { width: row[2] } : {}) };
     });
-    mesh = buildGeometry({ id, shape: { kind: "boolean", seed: primitive(b), steps, resolution: a } });
+    mesh = buildGeometry({
+      id,
+      shape: {
+        kind: "boolean",
+        seed: primitive(b),
+        steps,
+        resolution: Math.max(24, Math.round(count(a) * density)),
+      },
+    });
   } else if (name === "mesh") {
     check(args.length === 3 && Array.isArray(a) && Array.isArray(b), "mesh", "expected points and faces");
     mesh = { id, positions: a.flatMap(xyz), indices: b.flatMap(xyz) };
   } else if (name === "tube" || name === "loft") {
     check(args.length === 2, "path", "unexpected data");
-    mesh = rings(id, path(a, name === "loft"), name === "tube");
+    mesh = rings(
+      id,
+      path(a, name === "loft", Math.max(2, Math.round(5 * density))),
+      name === "tube",
+      sides(24),
+    );
   } else if (name === "ellipsoid") {
     check(
       args.length === 3 || args.length === 4,
@@ -128,14 +143,15 @@ export function makeShape(id: string, args: unknown): Mesh {
     const center = xyz(a),
       [x, y, z] = xyz(b).map(positive) as [number, number, number],
       angles = xyz(c ?? origin);
+    const cuts = sides(24);
     mesh = rings(
       id,
-      Array.from({ length: 25 }, (_, i) => {
-        const f = ((i - 12) * Math.PI) / 24.25;
+      Array.from({ length: cuts + 1 }, (_, i) => {
+        const f = ((i - cuts / 2) * Math.PI) / (cuts + 0.25);
         return [y * Math.sin(f), 0, 0, x * Math.cos(f), z * Math.cos(f)];
       }),
       false,
-      40,
+      sides(40),
     );
     transform = (p) => add(center, rotate(p, angles));
   } else {
@@ -168,15 +184,21 @@ export function makeShape(id: string, args: unknown): Mesh {
         radius = positive(c);
       height = Math.hypot(...delta);
       bevel = finite(d ?? 0);
-      profile = Array.from({ length: 48 }, (_, i) => [
-        radius * Math.cos((i * Math.PI) / 24),
-        radius * Math.sin((i * Math.PI) / 24),
+      const count = sides(48);
+      profile = Array.from({ length: count }, (_, i) => [
+        radius * Math.cos((i * Math.PI) / (count / 2)),
+        radius * Math.sin((i * Math.PI) / (count / 2)),
       ]);
       transform = ([x, y, z]) => add(start, add(mul(t, y), add(mul(u, x), mul(v, z))));
     }
     mesh = buildGeometry({
       id,
-      shape: { kind: "extrude", height, profile, ...(bevel ? { bevel: { radius: bevel, segments: 4 } } : {}) },
+      shape: {
+        kind: "extrude",
+        height,
+        profile,
+        ...(bevel ? { bevel: { radius: bevel, segments: Math.max(2, Math.round(4 * density)) } } : {}),
+      },
     });
   }
   const points: number[] = [];

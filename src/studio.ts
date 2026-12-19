@@ -40,7 +40,8 @@ function projectTile(mesh: Mesh): Mesh {
   }
   return { id: mesh.id, indices, positions, normals, uv };
 }
-export function compileStudio(document: unknown): Scene {
+export function compileStudio(document: unknown, density = 1): Scene {
+  check(Number.isFinite(density) && density > 0 && density <= 1, "density", "use a fraction in (0,1]");
   const doc = record(document, "design", ["version", "materials", "parts", "joints"]);
   const { parts, joints } = doc;
   check(
@@ -118,7 +119,7 @@ export function compileStudio(document: unknown): Scene {
     const parentId = row.length === 4 ? identifier(row[3], "joint") : null;
     check(!parentId || hinges.some((h) => h.nodeId === parentId), id, "unknown joint");
     try {
-      const mesh = makeShape(id, row[2]);
+      const mesh = makeShape(id, row[2], density);
       triangles += mesh.indices.length / 3;
       check(triangles <= 750000, id, "scene exceeds triangle budget");
       meshes.push(mat.baseColorPng ? projectTile(mesh) : mesh);
