@@ -1,5 +1,14 @@
 import * as T from "./three.module.js";
-import { applyEdits, compileSampler, sceneDigest, parseScene, importGLB, exportGLB } from "./dist/index.js";
+import { editMotion } from "./author.mjs";
+import {
+  createMotionPlayer,
+  applyEdits,
+  compileSampler,
+  sceneDigest,
+  parseScene,
+  importGLB,
+  exportGLB,
+} from "./dist/index.js";
 import { balance, finishEdit } from "./balance.mjs";
 import { createViewport, sampleMotion } from "./viewer/three.mjs";
 
@@ -31,7 +40,41 @@ function error(message) {
   $("#alert").hidden = false;
   $("#alert").textContent = message + (digest ? " · Retained " + digest.slice(0, 12) : "");
 }
+let undo, player, operation, follow;
+const normalHint = $("#hint").textContent;
+async function connect() {
+  player = operation = undefined;
+  const source = clip;
+  $("#hint").textContent = normalHint;
+  if (source?.motion?.driver !== "event") return;
+  const next = await createMotionPlayer(scene, source.id);
+  if (clip !== source) return;
+  player = next;
+  $("#hint").textContent = "Select a moving part to travel · Clear to return";
+}
+function selectionEvent(id) {
+  if (!player || reduce.matches) return;
+  const moving = new Set(clip.motion.joints.map((j) => j.nodeId));
+  const parents = new Map(scene.nodes.map((n) => [n.id, n.parentId]));
+  while (id && !moving.has(id)) id = parents.get(id);
+  if (!!id === !!operation) return;
+  playback(false);
+  const sequence = player.nextSequence,
+    atMs = performance.now();
+  operation ??= "selection-" + sequence;
+  player.accept({ kind: id ? "start" : "finish", operation, atMs, sequence, id: String(sequence) });
+  if (!id) operation = undefined;
+  function update() {
+    const pose = player.sample(performance.now());
+    time = pose.timeMs;
+    if (!view.show(pose)) return;
+    clock();
+    if (operation ? time < clip.durationMs : time > 0) follow = requestAnimationFrame(update);
+  }
+  follow = requestAnimationFrame(update);
+}
 function playback(on) {
+  cancelAnimationFrame(follow);
   cancelAnimationFrame(frame);
   previous = undefined;
   frame = on && clip ? requestAnimationFrame(tick) : undefined;
@@ -100,13 +143,14 @@ function timeline() {
     }
   clock();
 }
-$("#clip").onchange = (e) => {
+$("#clip").onchange = async (e) => {
   playback(false);
   clip = scene.clips.find((c) => c.id === e.target.value);
   sample = compileSampler(scene, clip.id);
   time = 0;
   timeline();
   render();
+  await connect();
 };
 
 function inspect() {
@@ -160,6 +204,7 @@ function select(id) {
   inspect();
   reveal();
   stored();
+  selectionEvent(id);
 }
 function populate() {
   const filter = $("#search").value.toLowerCase();
@@ -263,14 +308,39 @@ canvas.onkeydown = (e) => {
   e.preventDefault();
 };
 
-async function load(next, title, example, edit = false) {
+$("#motion").onclick = () => {
+  if (busy) return;
+  playback(false);
+  const title = $("#title").textContent;
+  editMotion({
+    scene,
+    clip,
+    digest,
+    selected: view.state.selected,
+    commit: async (next, id) => {
+      const previous = { scene, id: clip?.id };
+      if (!(await load(next, title, isSample, true, id))) throw Error("Could not display motion");
+      undo = previous;
+    },
+    undo:
+      undo &&
+      (async () => {
+        if (!(await load(undo.scene, title, isSample, true, undo.id)))
+          throw Error("Could not restore motion");
+        undo = undefined;
+      }),
+  });
+};
+async function load(next, title, example, edit = false, authoredId) {
   const resume = edit && frame !== undefined;
   playback(false);
   const hash = await sceneDigest(next),
-    nextClip = edit ? clip : next.clips[0];
+    nextClip = edit ? next.clips.find((c) => c.id === (authoredId ?? clip?.id)) : next.clips[0];
   const at = compileSampler(next, nextClip?.id ?? null);
-  const t = edit ? time : 0;
+  const t = edit && !authoredId && nextClip ? time : 0;
   if (!(await view.replace(next, hash, at(t), { preserve: edit }))) return false;
+  undo = undefined;
+  $("#motion").disabled = !next.nodes.length;
   scene = next;
   digest = hash;
   clip = nextClip;
@@ -300,7 +370,8 @@ async function load(next, title, example, edit = false) {
   reveal();
   timeline();
   stored();
-  playback(edit ? resume : !!clip && !reduce.matches && example);
+  await connect();
+  playback(edit ? resume && !authoredId : !!clip && !reduce.matches && example);
   return true;
 }
 async function transaction(work) {

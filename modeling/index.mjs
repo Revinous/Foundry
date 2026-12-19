@@ -69,7 +69,7 @@ export async function reopenModel(directory, operation) {
 }
 
 // The host owns the directory and the allowlist. The request never contains a path or program.
-export function createModeler({ directory, adapter, assets, enabled = adapter.capabilities }) {
+export function createModeler({ directory, adapter, assets, enabled = adapter.capabilities, onActivity }) {
   const root = resolve(directory);
   const approved = new Map();
   for (const [key, a] of assets) {
@@ -118,6 +118,13 @@ export function createModeler({ directory, adapter, assets, enabled = adapter.ca
       await previous.promise;
       return replay(folder, key);
     }
+    // Optional local telemetry. An observer must never change a committed job's outcome.
+    function notify(kind) {
+      try {
+        const result = onActivity?.({ operation, kind, atMs: performance.now() });
+        Promise.resolve(result).catch(() => {});
+      } catch {}
+    }
     async function execute() {
       signal?.throwIfAborted();
       await mkdir(root, { recursive: true, mode: 0o700 });
@@ -129,6 +136,14 @@ export function createModeler({ directory, adapter, assets, enabled = adapter.ca
       }
       await writeFile(join(folder, "request.json"), JSON.stringify(binding), options);
       await writeFile(join(folder, "source"), grant.source, options);
+      notify("start");
+      try {
+        return await runClaimed();
+      } finally {
+        notify("finish");
+      }
+    }
+    async function runClaimed() {
       let receipt, archive, scene;
       try {
         signal?.throwIfAborted();

@@ -5,9 +5,12 @@ const paths = new Map([
   ["/", "examples/index.html"],
   ...["three.module.js", "three.core.js"].map((f) => ["/" + f, "node_modules/three/build/" + f]),
   ...["three.mjs", "resources.mjs", "motion.mjs"].map((f) => ["/viewer/" + f, "viewer/" + f]),
-  ...["balance.mjs", "demo.mjs", "style.css"].map((f) => ["/" + f, "examples/" + f]),
+  ...["balance.mjs", "demo.mjs", "author.mjs", "style.css"].map((f) => ["/" + f, "examples/" + f]),
   ...[
     "animation.js",
+    "joints.js",
+    "motion-check.js",
+    "events.js",
     "edit.js",
     "index.js",
     "scene.js",

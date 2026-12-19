@@ -1,4 +1,4 @@
-import { validateScene, check } from "./scene.js";
+import { validateScene, check, canonicalJSON } from "./scene.js";
 import type { Scene } from "./types.js";
 import { run, Writer, unitNormals } from "./glb-binary.js";
 
@@ -138,8 +138,22 @@ export function exportGLB(input: Scene) {
         const node = track.channel === "translation" ? index : joints[index]!;
         return { sampler, target: { node, path: track.channel } };
       });
+      if (clip.motion)
+        report.push({
+          path,
+          detail:
+            "Editable joints and event bindings use Foundry metadata. Other viewers play baked channels.",
+        });
       report.push({ path, detail: "Loop and exact milliseconds use Foundry metadata." });
-      return { ...identity(clip, { durationMs: clip.durationMs, loop: clip.loop }), channels, samplers };
+      return {
+        ...identity(clip, {
+          durationMs: clip.durationMs,
+          loop: clip.loop,
+          ...(clip.motion ? { motion: JSON.parse(canonicalJSON(clip.motion)) } : {}),
+        }),
+        channels,
+        samplers,
+      };
     });
     const bytes = w.finish({
       asset: { version: "2.0", generator: "Foundry" },

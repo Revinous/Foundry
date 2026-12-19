@@ -221,7 +221,7 @@ function clips(doc: Row, r: Reader, targets: ReturnType<typeof hierarchy>["targe
   return list(doc.animations, "animations").map((x, i) => {
     const p = path("animations", i);
     const a = record(x, p, ["channels", "samplers"], common);
-    const meta = metadata(a, p, report, ["id", "named", "durationMs", "loop"]);
+    const meta = metadata(a, p, report, ["id", "named", "durationMs", "loop", "motion"]);
     const samplers = array(a.samplers, p + ".samplers");
     const channels = array(a.channels, p + ".channels");
     check(channels.length, p, "empty animation");
@@ -282,6 +282,7 @@ function clips(doc: Row, r: Reader, targets: ReturnType<typeof hierarchy>["targe
       tracks,
       durationMs: meta.durationMs === undefined ? end : meta.durationMs,
       loop: meta.loop === undefined ? false : meta.loop,
+      ...(meta.motion === undefined ? {} : { motion: meta.motion }),
     };
   });
 }

@@ -489,3 +489,37 @@ footer {
     padding: 0.45rem 0.55rem;
   }
 }
+dialog {
+  width: min(32rem, 94vw);
+  max-height: 92dvh;
+  border: 1px solid #494f55;
+  border-radius: 1rem;
+  padding: 1.35rem;
+  background: #1a1c20;
+  color: inherit;
+}
+dialog::backdrop { background: #0009; }
+#author, #author label, .fields {
+  display: grid;
+  gap: .8rem;
+}
+#author label {
+  gap: .32rem;
+  color: #c7cbd0;
+  font-size: .84rem;
+  min-width: 0;
+}
+.fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#author :is(select, input, textarea) {
+  background: #111316;
+  color: #f3f3f3;
+  width: 100%;
+  padding: .5rem .6rem;
+  font-size: .93rem;
+  border: 1px solid #42464d;
+  border-radius: .45rem;
+}
+#author p { font-size: .84rem; color: var(--muted); }
+#author #problem { color: var(--accent); }
+#problem:empty { display: none; }
+#author .row { justify-content: space-between; gap: .6rem; }

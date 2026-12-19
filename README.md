@@ -20,6 +20,8 @@ npm run demo
 
 Open the local address printed by the server. Try the included Balance sculpture or choose **Open GLB** for a local model. Click a part, inspect its material, isolate it or focus the camera. Drag the timeline to seek an animation. See [viewport controls and integration](docs/VIEWER.md). The demo requires WebGL 2 and honors reduced motion. Stop the server with Ctrl+C.
 
+Choose **Motion** to create a hinge or slider, change its pivot, travel limits and easing, and save the result. Try **Part selection** on the Balance hinge, then select the arm and clear it to see a round trip. The [motion guide](docs/MOTION.md) covers simultaneous joints, application events, replay and clearance checks.
+
 For a headless example, run `npm run example`. It changes the counterweight finish, serializes and reopens the scene, verifies the digest and measures the counterweight’s travel while the base stays fixed.
 
 ## Sample a scene

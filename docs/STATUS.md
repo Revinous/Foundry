@@ -5,16 +5,17 @@ Initial development snapshot · 18 December 2026
 | Area | Evidence | Boundary |
 |---|---|---|
 | A · Scene edits | Local tests for validation, canonical serialization, SHA-256, atomic batches, independent finishes, stale bases, snapshot isolation and a 10,000-node chain | Structural validation only. No geometry certification or database |
-| B · Playback | Local tests for quaternion paths, hierarchy, step boundaries, clamping, negative loop time, seek order, pivot edits and clip replacement | Transform tracks only. No constraints, physics or skinning |
+| B · Playback | Local tests for quaternion paths, hierarchy, step boundaries, clamping, negative loop time, seek order, pivot edits and clip replacement | Transform tracks only. Joint constraints in Phase F. No physics or skinning |
 | D · [Interactive viewport](VIEWER.md) | Three.js picking, materials, local GLB import/export, seek, motion verification and recovery in Chromium | Software WebGL on Windows. Host performance tiers remain unqualified |
 | H · First client contract | The example consumed the packed library in a separate empty directory. Reopening retained the edited digest. Counterweight vertical travel was 0.063562 m between opposite poses. The support stayed at 0.012 m | No production host connection or installed Syncore test |
 | C · [GLB interchange](GLB.md) | Independent validation, re-export, shared geometry, mirrored winding, pivot motion, textured assembly, malformed files and archive recovery | One-scene GLB subset. No external resources, skinning or engine reconstruction |
 | E · [Modeling adapters](MODELING.md) | Scene adapter, strict mmcad Wasm worker, one-mesh revisions, archive recovery and isolation checks | Local engine supplied separately. No native tools or installed host test |
-| F, G, I | Planned in the [implementation runbook](IMPLEMENTATION.md) | No offline renderer, package publication or binary distribution |
+| F · [Motion](MOTION.md) | Joint authoring, constraints, GLB, continuous bounds for supported pairs, event checkpoints and actual modeling activity | Host storage and delivery remain external. No general collision solver |
+| G, I | Planned in the [implementation runbook](IMPLEMENTATION.md) | No offline renderer, package publication or binary distribution |
 
 ## Local reproduction
 
-On Windows with Node 24.18.0, `npm ci --ignore-scripts`, `npm test` (35 passes) and `npm run example` succeeded. A local `npm pack` tarball was installed offline with scripts disabled. Copying the two example modules to the consumer directory and running `node consumer.mjs` reproduced the result. The illustrated balance is original procedural geometry. The sample does not demonstrate continuous clearance or mechanical feasibility.
+On Windows with Node 24.18.0, `npm ci --ignore-scripts`, `npm test` (41 passes) and `npm run example` succeeded. A local `npm pack` tarball was installed offline with scripts disabled. Copying the two example modules to the consumer directory and running `node consumer.mjs` reproduced the result. The illustrated balance is original procedural geometry. The sample does not demonstrate continuous clearance or mechanical feasibility.
 
 The [workflow](../.github/workflows/ci.yml) checks clean builds, tests and the consumer on Windows and Linux. Consult the run for a specific commit before claiming cross-platform results.
 
@@ -71,6 +72,15 @@ Additional local checks used the Phase C models. All candidate outputs passed in
 
 In one local measurement, creation and revision took 3.70 and 4.72 seconds for the fox, 1.21 and 2.11 seconds for the static sculpture. Worker peak RSS was under 94 MiB. These timings include archive construction, exclude independent review, and depend on host and runtime. No model service, native Blender session, automatic animation generation or installed client was exercised.
 
+## Phase F motion
+
+Windows, Node 24.18.0, Chromium 156.0.8078.4 and software WebGL. Reproduce the public cases with `npm test` and `python tools/check-viewport.py` against the running demo. The browser check now probes every supplied clip. Private models and external engine binaries stay outside the repository.
+
+- The original animated sculpture kept its 28,742 triangles, 13 materials and four source tracks. A separate clip first rocked ±0.18 rad. Moving the pivot up 10 mm left all tracks intact. A subsequent quintic easing and constraint edit reached +0.21 rad at 1 s and −0.20 rad at 2 s. Restoring the previous clip reproduced the pivot-only revision. The base stayed grounded. The counterweight envelope cleared the base for the whole sweep.
+- Initial archive verification failed because nested joint field ordering changed the derivative hash. Canonicalizing those fields fixed reopen and byte-identical GLB re-export. Final three-clip GLB SHA-256 `52d3be91fb068c3ea512453cde2a489e33c46991a1852d7f544a3a20161d0bd5`. Khronos validation had zero errors and warnings. Three.js and reimport checks covered 380 poses including rest, keys and midpoints with maximum matrix error below 2.38 × 10⁻⁷. All clips showed visible movement from two angles.
+- In a separate UI edit the inspector rejected an excessive angle, accepted revised limits, changed the pivot and keys, then undid the change. After export and reopen, selecting the counterweight drove 1.2 s of outbound travel. Clearing the selection restored the original pixels. Reduced motion suppressed automatic playback.
+- A fresh 24-part mmcad sculpture job triggered the saved event clip through the modeler activity observer. One start and one finish drove travel, hold and return. The repeated request used the receipt and emitted no extra activity. Pauses, reconnects, out-of-order events, duplicate replies, slider crossings and missing returns have deterministic regression tests. No installed host or remote event service was involved.
+
 ## Next engineering gate
 
-Continue with Phase F motion authoring and validation. Consumer hardware budgets and engine distribution qualification remain open.
+Phase G covers optional offline rendering. Phase H still requires host integration. Consumer hardware budgets and engine distribution qualification remain open.

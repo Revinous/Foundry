@@ -1,4 +1,5 @@
-import type { Scene } from "./types.js";
+import { validateMotion } from "./joints.js";
+import type { Scene, Clip, SceneNode } from "./types.js";
 
 export class SceneError extends Error {
   constructor(readonly path: string, reason: string) {
@@ -167,7 +168,7 @@ export function validateScene(value: unknown): Scene {
   const meshes = table(doc.meshes, "meshes", ["positions", "indices"], ["normals", "uv"]);
   const materials = table(doc.materials, "materials", ["baseColor", "metallic", "roughness"], ["baseColorPng"]);
   const nodes = table(doc.nodes, "nodes", ["parentId", "transform"], ["meshId", "materialId"]);
-  const clips = table(doc.clips, "clips", ["durationMs", "loop", "tracks"]);
+  const clips = table(doc.clips, "clips", ["durationMs", "loop", "tracks"], ["motion"]);
   for (const [id, item] of meshes) mesh(item, "meshes." + id);
   for (const [id, item] of materials) {
     const p = "materials." + id;
@@ -189,7 +190,11 @@ export function validateScene(value: unknown): Scene {
     }
   }
   hierarchy(nodes);
-  for (const [id, item] of clips) clip(item, "clips." + id, nodes);
+  for (const [id, item] of clips) {
+    clip(item, "clips." + id, nodes);
+    if (item.motion !== undefined)
+      validateMotion(nodes as unknown as Map<string, SceneNode>, item as unknown as Clip, "clips." + id);
+  }
   return value as Scene;
 }
 
@@ -199,7 +204,11 @@ export function parseScene(text: string): Scene {
 
 /** Stable object key order. Array order is part of the document identity. */
 export function serializeScene(scene: Scene): string {
-  return JSON.stringify(validateScene(scene), (_, v: unknown) =>
+  return canonicalJSON(validateScene(scene));
+}
+
+export function canonicalJSON(value: unknown): string {
+  return JSON.stringify(value, (_, v: unknown) =>
     v && typeof v === "object" && !Array.isArray(v)
       ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
       : v);

@@ -47,7 +47,8 @@ async ({ frames }) => {
       await viewport.replace(s, revision, at(0), { preserve: false }),
       "replace failed " + JSON.stringify(status),
     );
-    if (clip) {
+    for (const clip of s.clips) {
+      const at = compileSampler(s, clip.id);
       const { peak, samples } = sampleMotion(s, clip, at);
       assert(peak, "no sampled motion");
       const angles = [];
@@ -65,7 +66,7 @@ async ({ frames }) => {
       viewport.show(at(peak.low), { panX: 1e6 });
       assert(!viewport.capture(peak.id, clip.id).visible, "out of frame");
       viewport.reset();
-      results.push({ name, peak, samples, angles });
+      results.push({ name, clip: clip.id, peak, samples, angles });
     }
     const still = at(0);
     if (frames) {

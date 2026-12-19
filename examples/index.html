@@ -16,10 +16,58 @@
       >
       <span id="title">Balance</span>
       <button id="sample" hidden>Balance</button>
+      <button id="motion" disabled>Motion</button>
       <button id="export" disabled>Save GLB</button>
       <button id="open" class="accent">Open GLB</button>
       <input hidden type="file" id="file" accept=".glb,.json" />
     </header>
+    <dialog id="editor" aria-labelledby="motion-title">
+      <form id="author">
+        <div class="row">
+          <h2 id="motion-title">Joint motion</h2>
+          <button type="button" id="cancel">Close</button>
+        </div>
+        <label>Binding<select id="binding"></select></label>
+        <div class="fields">
+          <label>Moving component<select id="target"></select></label>
+          <label
+            >Joint<select id="kind">
+              <option value="hinge">Hinge · radians</option>
+              <option value="slider">Slider · metres</option>
+            </select></label
+          >
+          <label>Axis · X Y Z<input id="axis" required /></label>
+          <label>Pivot · X Y Z (m)<input id="pivot" required /></label>
+          <label>Lower limit<input type="number" id="min" step="any" required /></label>
+          <label>Upper limit<input type="number" id="max" step="any" required /></label>
+          <label
+            >Easing<select id="ease">
+              <option value="linear">Linear</option>
+              <option value="smoothstep">Smooth</option>
+              <option value="smootherstep">Extra smooth</option>
+            </select></label
+          >
+          <label
+            >Trigger<select id="driver">
+              <option value="timeline">Timeline</option>
+              <option value="event">Part selection</option>
+            </select></label
+          >
+        </div>
+        <label
+          >Fixed supports · component IDs<input id="supports" placeholder="Optional, separated by spaces"
+        /></label>
+        <label
+          >Keys · milliseconds, value<textarea id="keys" rows="4" required spellcheck="false"></textarea>
+        </label>
+        <p id="keyhint"></p>
+        <p id="problem" role="alert"></p>
+        <div class="row">
+          <button type="button" id="undo">Undo motion edit</button
+          ><button class="accent" type="submit" id="apply">Apply motion</button>
+        </div>
+      </form>
+    </dialog>
     <main>
       <div class="workspace">
         <section class="stage" aria-label="Scene">
@@ -45,7 +93,7 @@
               /></label>
             </details>
           </div>
-          <span class="hint">Drag to orbit · Shift to pan · Scroll to zoom</span>
+          <span class="hint" id="hint">Drag to orbit · Shift to pan · Scroll to zoom</span>
           <div id="alert" role="alert" hidden></div>
         </section>
         <section class="timeline" aria-label="Animation">

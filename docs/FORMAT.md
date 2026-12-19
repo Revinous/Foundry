@@ -20,6 +20,8 @@ Foundry takes plain JSON data. [Type declarations](../src/types.ts) define every
 
 ### Playback
 
+An optional `motion` field on a clip stores [versioned joint definitions and constraints](MOTION.md). Its deterministic bake must agree with the tracks. Legacy clips can omit the field.
+
 A clip owns a positive duration in milliseconds, a loop flag and tracks. Each track targets one node and one of translation, rotation or scale. Times must increase strictly within the closed duration range. Values are absolute local transforms. Missing channels retain rest values. A track holds its outer values before its first and after its last key. Step interpolation switches at the exact key. Linear rotation uses shortest-path spherical interpolation with a normalized linear approximation for near-identical orientations.
 
 `compileSampler(scene, clipId)` validates once and captures a snapshot. Seek using arbitrary finite times. Loop time wraps into `[0, duration)` including for negative input. Non-loop time clamps. The host authors matching endpoints if continuity is needed. Use a null clip ID for the rest pose. `samplePose(scene, clipId, timeMs)` is the one-shot equivalent. Both return effective time and local transforms and world matrices in document order. Recompile after each accepted revision.

@@ -6,7 +6,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { balance } from "../examples/balance.mjs";
-import { compileSampler, sceneDigest, serializeScene, importGLB } from "@revinous/foundry";
+import { authorMotion, createMotionPlayer, compileSampler, sceneDigest, serializeScene, importGLB } from "@revinous/foundry";
 import { createModeler, sceneAdapter, mmcadAdapter, reopenModel } from "@revinous/foundry/modeling";
 
 async function setup(t) {
@@ -190,4 +190,40 @@ test("cancellation after generation cannot commit an edit or cause replay to run
   const dir = join(directory, (await readdir(directory))[0]);
   assert.ok(!(await readdir(dir)).includes("derived.glb"));
   assert.equal(await sceneDigest(scene), command.base);
+});
+
+test("modeling activity drives a handoff only on a new claim, even across client restart", async (t) => {
+  const { options, scene, command } = await setup(t);
+  const events = [];
+  const clip = authorMotion(scene, {
+    id: "job", durationMs: 500, loop: false,
+    motion: {
+      version: 1, driver: "event", fixed: ["base"],
+      joints: [{
+        id: "lever", nodeId: "hinge", kind: "hinge", axis: [0, 0, 1],
+        min: 0, max: 0.25, easing: "smoothstep",
+        keys: [{ timeMs: 0, value: 0 }, { timeMs: 500, value: 0.2 }],
+      }],
+    },
+  });
+  const player = await createMotionPlayer({ ...scene, clips: [clip] }, "job");
+  options.onActivity = (event) => {
+    events.push(event);
+    player.accept({ ...event, id: event.operation + "-" + event.kind, sequence: player.nextSequence });
+  };
+  const model = createModeler(options);
+  const first = await model.run(command, scene);
+  assert.equal(first.replayed, false);
+  assert.equal((await createModeler(options).run(command, scene)).replayed, true);
+  assert.deepEqual(events.map((e) => [e.operation, e.kind]), [
+    [command.operation, "start"],
+    [command.operation, "finish"],
+  ]);
+  assert.ok(events[0].atMs <= events[1].atMs);
+  const peak = Math.max(events[0].atMs + 500, events[1].atMs);
+  assert.ok(Math.abs(player.sample(peak).timeMs - 500) < 1e-6);
+  player.assertReturned(peak + 501);
+  options.onActivity = () => { throw Error("observer unavailable"); };
+  const again = await createModeler(options).run({ ...command, operation: "fresh" }, scene);
+  assert.deepEqual(again.glb, first.glb);
 });

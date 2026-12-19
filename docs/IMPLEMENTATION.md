@@ -92,6 +92,8 @@ The [Node adapter contract](MODELING.md) describes execution, limits and recover
 
 ### F · Motion authoring and validation
 
+**Status** — [Implemented contract](MOTION.md) and [local qualification](STATUS.md#phase-f-motion). Use the public Balance fixture to reproduce the editor flow. Keep application checkpoints separate from scene assets. Installed host integration remains in Phase H.
+
 **Owner** — Animation and geometry maintainers. **Input** — Static components, explicit joint assignments and motion intent.
 
 - Add editable joint limits, binding IDs, easing and constraints as additive, versioned capabilities. Keep payload-driven motion separate from decorative motion. Provide a host adapter for event time, idempotency keys, ordering, pause, reconnect and replay.

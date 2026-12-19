@@ -46,7 +46,27 @@ interface Channel<C, V> {
 
 export type Track = Channel<"translation", Vec3> | Channel<"scale", Vec3> | Channel<"rotation", Quat>;
 
+export interface Joint {
+  readonly id: string;
+  readonly nodeId: string;
+  readonly kind: "hinge" | "slider";
+  /** Unit axis in the parent frame. Hinge angles in radians, slider offsets in metres. */
+  readonly axis: Vec3;
+  readonly min: number;
+  readonly max: number;
+  readonly easing: "linear" | "smoothstep" | "smootherstep";
+  readonly keys: readonly { readonly timeMs: number; readonly value: number }[];
+}
+
+export interface Motion {
+  readonly version: 1;
+  readonly driver: "timeline" | "event";
+  readonly fixed: readonly string[];
+  readonly joints: readonly Joint[];
+}
+
 export interface Clip {
+  readonly motion?: Motion;
   readonly id: string;
   readonly name?: string;
   readonly durationMs: number;
