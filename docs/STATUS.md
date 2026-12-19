@@ -6,14 +6,14 @@ Initial development snapshot · 18 December 2026
 |---|---|---|
 | A · Scene edits | Local tests for validation, canonical serialization, SHA-256, atomic batches, independent finishes, stale bases, snapshot isolation and a 10,000-node chain | Structural validation only. No geometry certification or database |
 | B · Playback | Local tests for quaternion paths, hierarchy, step boundaries, clamping, negative loop time, seek order, pivot edits and clip replacement | Transform tracks only. No constraints, physics or skinning |
-| D · Viewer study | Headless Chromium using software WebGL at 1120 × 720 and 390 × 820. Checked material change, reload, orbit by keyboard, reset, pause, seek, movement and reduced motion | Local fixture only. No general importer or GPU performance claim |
+| D · [Interactive viewport](VIEWER.md) | Three.js picking, materials, local GLB import/export, seek, motion verification and recovery in Chromium | Software WebGL on Windows. Host performance tiers remain unqualified |
 | H · First client contract | The example consumed the packed library in a separate empty directory. Reopening retained the edited digest. Counterweight vertical travel was 0.063562 m between opposite poses. The support stayed at 0.012 m | No production host connection or installed Syncore test |
 | C · [GLB interchange](GLB.md) | Independent validation, re-export, shared geometry, mirrored winding, pivot motion, textured assembly, malformed files and archive recovery | One-scene GLB subset. No external resources, skinning or engine reconstruction |
 | E, F, G, I | Planned in the [implementation runbook](IMPLEMENTATION.md) | No engine, provider, offline renderer, package publication or binary distribution |
 
 ## Local reproduction
 
-On Windows with Node 24.18.0, `npm ci --ignore-scripts`, `npm test` (25 passes) and `npm run example` succeeded. A local `npm pack` tarball was installed offline with scripts disabled. Copying the two example modules to the consumer directory and running `node consumer.mjs` reproduced the result. The illustrated balance is original procedural geometry. The sample does not demonstrate continuous clearance or mechanical feasibility.
+On Windows with Node 24.18.0, `npm ci --ignore-scripts`, `npm test` (28 passes) and `npm run example` succeeded. A local `npm pack` tarball was installed offline with scripts disabled. Copying the two example modules to the consumer directory and running `node consumer.mjs` reproduced the result. The illustrated balance is original procedural geometry. The sample does not demonstrate continuous clearance or mechanical feasibility.
 
 The [workflow](../.github/workflows/ci.yml) checks clean builds, tests and the consumer on Windows and Linux. Consult the run for a specific commit before claiming cross-platform results.
 
@@ -31,6 +31,28 @@ Separate local checks used `node tools/check-glb.mjs` on two static GLBs and a s
 
 The animated input supplied material slots and joint groups. It did not supply editable authoring objects. A separate source comparison checked every triangle corner, UV, normal, finish, texture pixel, joint binding and transform key after axis conversion and float32 storage. All three derivatives passed Khronos validation with zero errors and warnings. Informational messages identified unused UV sets. These results cover interchange only. They make no claim about watertightness, authoring history or installed host integration.
 
+## Phase D verification
+
+The optional `python tools/check-viewport.py --frames 30` check passed on Windows in Chromium 156.0.8078.4 with software WebGL 2 (ANGLE Vulkan SwiftShader, Intel Core i7-13700K). Local files were supplied in animated sculpture, fox order. The checks intentionally failed an invalid shader, occluded a component inside an opaque mesh, rejected a stalled frame, recovered a lost WebGL context and preserved the prior frame on replacement failure. The test restored a changed finish with the camera held fixed and compared the canvas to the original pixels. Node tests also exercised a two-cycle fixture with no observable motion at quarter times.
+
+Additional local UI checks opened the three Phase C derivatives at 1280 × 850, picked surfaces, inspected factors, isolated parts, framed them, navigated by keyboard and downloaded each GLB. All three downloads matched their input bytes. Reopening after a full page reload restored the component IDs. At 390 × 844 with 150% root text size the controls remained reachable without horizontal overflow. No external requests were observed.
+
+- The fox crescent showed amber milk glass, metallic 0 and roughness 0.48. The static sculpture counterweight showed brushed copper, metallic 0.87 and roughness 0.27.
+- The animated sculpture exposed 13 drawable material groups. The counterweight surface read approximately 0.94 metallic and 0.21 roughness. The base retained its RGB texture. Scrubbing the 12-second clip changed the rendered image. Across 177 sampled times, a moving group's sampled vertical extremes occurred at 4.4 and 7.4 seconds. A depth-tested mask and clean color frames confirmed change from two yaw angles (+0.42 and −0.48 radians).
+
+### Local timing observations
+
+Each cell gives p50 / p95 across 30 requested frames after four warmups at 640 × 480 CSS pixels and device scale 1. The static cases force redraws for measurement. The demo normally sleeps between inputs when paused.
+
+| Fixture | Center pick ms | Draw submission ms | Frame interval ms | Draw calls | Used JS heap MB |
+|---|---|---|---|---|---|
+| Balance at rest | 0.0 / 0.2 | 0.7 / 1.0 | 16.7 / 16.7 | 12 / 12 | 56.5 / 57.3 |
+| Balance moving | 0.1 / 0.2 | 0.8 / 1.1 | 16.7 / 16.7 | 23 / 23 | 46.8 / 57.7 |
+| Animated sculpture | 1.3 / 1.5 | 0.8 / 1.1 | 16.7 / 16.8 | 27 / 27 | 62.6 / 63.2 |
+| Fox, 52,104 triangles | 2.0 / 2.3 | 0.8 / 49.6 | 16.7 / 50.1 | 30 / 30 | 128.4 / 128.8 |
+
+The dense fox showed occasional frame stalls. The heap measurement includes the page and test harness. Submission times exclude GPU completion, and frame intervals include browser scheduling. The measurements do not predict installed hardware performance. No consumer tier budget has been agreed or enforced. No automatic detail reduction was applied.
+
 ## Next engineering gate
 
-Extend the sample viewer to inspect imported scenes and surface interchange diagnostics. Define host capability negotiation and storage outside this repository.
+Qualify performance budgets on consumer hardware. Continue with Phase E modeling adapters and isolated execution.

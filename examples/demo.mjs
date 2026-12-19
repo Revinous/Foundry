@@ -1,86 +1,389 @@
-import { applyEdits, compileSampler, sceneDigest, serializeScene, parseScene } from "./dist/index.js";
+import * as T from "./three.module.js";
+import { applyEdits, compileSampler, sceneDigest, parseScene, importGLB, exportGLB } from "./dist/index.js";
 import { balance, finishEdit } from "./balance.mjs";
-import { createView } from "./view.mjs";
+import { createViewport, sampleMotion } from "./viewer/three.mjs";
 
-const $ = selector => document.querySelector(selector);
-const colors = { copper:[.83,.25,.09], jade:[.035,.46,.31], cobalt:[.045,.15,.86] };
-const key = "foundry.balance.v1";
-
-async function start() {
-  let scene = balance(), active = "copper";
-  // Persist only this example's palette choice, never a program or remote URL.
-  try {
-    const saved = localStorage.getItem(key);
-    if (saved && Object.hasOwn(colors, saved) && saved !== active) {
-      scene = (await applyEdits(scene, finishEdit(scene, await sceneDigest(scene), colors[saved]))).scene;
-      active = saved;
-    }
-  } catch { /* The example works without browser storage. */ }
-  const canvas = $("canvas"), seek = $("#seek"), play = $("#play");
-  const draw = createView(canvas,scene);
-  let digest = await sceneDigest(scene), sample = compileSampler(scene,"rock");
-  let yaw = .38, pitch = .26, time = 0, previous, frame, busy = false;
-  function render() {
-    draw(scene,sample(time),yaw,pitch);
-    seek.value = Math.floor(time);
-    $("output").value = (time / 1000).toFixed(2) + " s";
-  }
-  function tick(now) {
-    if (previous !== undefined) time = (time + now - previous) % 6000;
-    previous = now;
-    render();
-    frame = requestAnimationFrame(tick);
-  }
-  function playback(on) {
-    cancelAnimationFrame(frame);
-    previous = undefined;
-    frame = on ? requestAnimationFrame(tick) : undefined;
-    play.textContent = on ? "Pause" : "Play";
-  }
-  play.onclick = () => playback(frame === undefined);
-  seek.oninput = () => { playback(false); time = Number(seek.value); render(); };
-  $("#reset").onclick = () => { yaw = .38; pitch = .26; render(); };
-  const orbit = (x,y) => {
-    yaw += x;
-    pitch = Math.max(-1.2,Math.min(1.2,pitch+y));
-    render();
-  };
-  canvas.onpointerdown = e => canvas.setPointerCapture(e.pointerId);
-  canvas.onpointermove = e => {
-    if (canvas.hasPointerCapture(e.pointerId)) orbit(-e.movementX*.009,e.movementY*.009);
-  };
-  canvas.onkeydown = e => {
-    const delta = new Map([["ArrowLeft",[-.12,0]],["ArrowRight",[.12,0]],["ArrowDown",[0,-.12]],["ArrowUp",[0,.12]]]);
-    if (delta.has(e.key)) { e.preventDefault(); orbit(...delta.get(e.key)); }
-  };
-  function receipt(message) {
-    for (const el of document.querySelectorAll(".swatch")) el.setAttribute("aria-pressed",String(el.id === active));
-    $("#status").textContent = message;
-    $("code").textContent = digest.slice(0,12);
-  }
-  for (const el of document.querySelectorAll(".swatch")) {
-    el.onclick = async () => {
-      if (busy || el.id === active) return;
-      busy = true;
-      try {
-        const next = await applyEdits(scene,finishEdit(scene,digest,colors[el.id]));
-        const reopened = parseScene(serializeScene(next.scene));
-        sample = compileSampler(reopened,"rock");
-        scene = reopened;
-        digest = next.digest;
-        active = el.id;
-        render();
-        try {
-          localStorage.setItem(key,active);
-          receipt("Finish saved locally");
-        } catch { receipt("Finish in memory only"); }
-      } catch { receipt("Edit failed"); }
-      finally { busy = false; }
-    };
-  }
-  new ResizeObserver(render).observe(canvas);
-  receipt("Scene revision");
-  render();
-  playback(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+const $ = (s) => document.querySelector(s);
+const canvas = $("canvas"),
+  seek = $("#seek"),
+  play = $("#play");
+const palette = { copper: [0.83, 0.25, 0.09], jade: [0.035, 0.46, 0.31], cobalt: [0.045, 0.15, 0.86] };
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+let view,
+  scene,
+  digest,
+  sample,
+  clip,
+  active = "copper",
+  isSample = false,
+  parts = [],
+  materials,
+  meshes;
+let busy = false,
+  time = 0,
+  frame,
+  previous,
+  extremes;
+const hex = (m) => "#" + new T.Color(...m.baseColor).getHexString().toUpperCase();
+const label = (o) => o.name || o.id;
+function error(message) {
+  playback(false);
+  $("#alert").hidden = false;
+  $("#alert").textContent = message + (digest ? " · Retained " + digest.slice(0, 12) : "");
 }
-start().catch(error => { $("#status").textContent = error.message; });
+function playback(on) {
+  cancelAnimationFrame(frame);
+  previous = undefined;
+  frame = on && clip ? requestAnimationFrame(tick) : undefined;
+  play.textContent = frame === undefined ? "Play" : "Pause";
+}
+function tick(now) {
+  if (previous !== undefined) time += now - previous;
+  previous = now;
+  if (time >= clip.durationMs) {
+    if (clip.loop) time %= clip.durationMs;
+    else {
+      time = clip.durationMs;
+      playback(false);
+    }
+  }
+  render();
+  if (frame !== undefined) frame = requestAnimationFrame(tick);
+}
+function clock() {
+  seek.value = time;
+  $("output").value = clip ? (time / 1000).toFixed(2) + " s" : "Static";
+  seek.setAttribute("aria-valuetext", $("output").value);
+}
+function render() {
+  if (view.show(sample(time))) clock();
+}
+function jump(t) {
+  playback(false);
+  time = t;
+  render();
+}
+play.onclick = () => {
+  if (time >= clip.durationMs) time = 0;
+  playback(frame === undefined);
+};
+seek.oninput = () => jump(+seek.value);
+reduce.onchange = () => {
+  if (reduce.matches) playback(false);
+};
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) playback(false);
+});
+
+function timeline() {
+  $("#clip").replaceChildren(...scene.clips.map((c) => new Option(label(c), c.id)));
+  $("#clip").hidden = scene.clips.length < 2;
+  if (clip) $("#clip").value = clip.id;
+  seek.disabled = play.disabled = !clip;
+  seek.max = clip?.durationMs ?? 1;
+  extremes = clip ? sampleMotion(scene, clip, sample).peak : null;
+  $("#extrema").hidden = !extremes;
+  for (const side of ["low", "high"])
+    if (extremes) {
+      const button = $("#" + side);
+      button.title =
+        "Sampled " +
+        extremes.axis.toUpperCase() +
+        " " +
+        side +
+        " · " +
+        extremes.id +
+        " · " +
+        (extremes[side] / 1000).toFixed(2) +
+        " s";
+      button.onclick = () => jump(extremes[side]);
+    }
+  clock();
+}
+$("#clip").onchange = (e) => {
+  playback(false);
+  clip = scene.clips.find((c) => c.id === e.target.value);
+  sample = compileSampler(scene, clip.id);
+  time = 0;
+  timeline();
+  render();
+};
+
+function inspect() {
+  const { selected, isolated } = view.state;
+  const n = parts.find((n) => n.id === selected);
+  $("#component").textContent = n ? label(n) : "Select a component";
+  $("#identity").textContent = n
+    ? n.id + " · " + (meshes.get(n.meshId).indices.length / 3).toLocaleString() + " triangles"
+    : "Pick a surface or choose from the list.";
+  $("#focus").disabled = $("#isolate").disabled = $("#clear").disabled = !n;
+  $("#isolate").setAttribute("aria-pressed", String(isolated));
+  $("#material").hidden = !n;
+  if (n) {
+    const m = materials.get(n.materialId);
+    $("#name").textContent = label(m);
+    $("#name").title = m.id;
+    $("#hex").textContent = hex(m) + (m.baseColorPng ? " · RGB texture" : "");
+    $("#color").style.backgroundColor = hex(m);
+    for (const [field, value] of [
+      ["#metal", m.metallic],
+      ["#rough", m.roughness],
+    ]) {
+      $(field).textContent = value.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+      $(field).title = value.toString();
+    }
+  }
+  for (const b of $("#parts").children) b.setAttribute("aria-pressed", String(b.dataset.id === selected));
+  for (const b of document.querySelectorAll(".swatch"))
+    b.setAttribute("aria-pressed", String(active === b.id));
+}
+function stored() {
+  try {
+    localStorage.setItem("foundry.selection." + digest, view.state.selected ?? "");
+  } catch {}
+}
+function reveal() {
+  const list = $("#parts"),
+    button = list.querySelector('[aria-pressed="true"]');
+  if (!button) return;
+  const rect = button.getBoundingClientRect(),
+    outer = list.getBoundingClientRect();
+  if (rect.top < outer.top || rect.bottom > outer.bottom)
+    list.scrollTop += rect.top - outer.top - list.clientHeight / 2;
+}
+function select(id) {
+  if (!view.show(undefined, { selected: id })) return;
+  if (id && $("#search").value && ![...$("#parts").children].some((b) => b.dataset.id === id)) {
+    $("#search").value = "";
+    populate();
+  }
+  inspect();
+  reveal();
+  stored();
+}
+function populate() {
+  const filter = $("#search").value.toLowerCase();
+  const items = parts.filter((n) => (label(n) + " " + n.id).toLowerCase().includes(filter));
+  $("#count").textContent = items.length;
+  $("#parts").replaceChildren(
+    ...items.map((n) => {
+      const b = document.createElement("button");
+      b.dataset.id = n.id;
+      b.textContent = label(n);
+      b.title = n.id;
+      b.style.setProperty("--chip", hex(materials.get(n.materialId)));
+      b.onclick = () => select(n.id);
+      b.ondblclick = () => view.focus(n.id);
+      return b;
+    }),
+  );
+  inspect();
+}
+$("#search").oninput = populate;
+$("#parts").onkeydown = (e) => {
+  const b =
+    e.key === "ArrowDown"
+      ? e.target.nextElementSibling
+      : e.key === "ArrowUp"
+        ? e.target.previousElementSibling
+        : null;
+  if (b) {
+    e.preventDefault();
+    b.focus();
+    b.click();
+  }
+};
+$("#focus").onclick = () => view.focus();
+$("#isolate").onclick = () => {
+  view.show(undefined, { isolated: !view.state.isolated });
+  inspect();
+};
+$("#clear").onclick = () => select(null);
+$("#reset").onclick = () => {
+  view.reset();
+  inspect();
+};
+for (const prop of ["light", "exposure"])
+  $("#" + prop).oninput = (e) => view.show(undefined, { [prop]: +e.target.value });
+function zoom(factor) {
+  view.show(undefined, { zoom: view.state.zoom * factor });
+}
+$("#in").onclick = () => zoom(1.25);
+$("#out").onclick = () => zoom(0.8);
+canvas.onwheel = (e) => {
+  e.preventDefault();
+  zoom(Math.exp(-Math.sign(e.deltaY) * 0.14));
+};
+function orbit(dx, dy) {
+  const { yaw, pitch } = view.state;
+  view.show(undefined, { yaw: yaw - dx * 0.009, pitch: pitch + dy * 0.009 });
+}
+let drag;
+canvas.oncontextmenu = (e) => e.preventDefault();
+canvas.onpointerdown = (e) => {
+  if (!scene || !e.isPrimary) return;
+  canvas.setPointerCapture(e.pointerId);
+  drag = { x: e.clientX, y: e.clientY, pan: e.shiftKey || e.button !== 0, moved: false };
+};
+canvas.onpointermove = (e) => {
+  if (!drag || !canvas.hasPointerCapture(e.pointerId)) return;
+  const dx = e.clientX - drag.x,
+    dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+  drag.moved = true;
+  drag.x = e.clientX;
+  drag.y = e.clientY;
+  if (drag.pan) view.pan(dx, dy);
+  else orbit(dx, dy);
+};
+canvas.onpointercancel = () => (drag = null);
+canvas.onpointerup = (e) => {
+  if (!drag || !canvas.hasPointerCapture(e.pointerId)) return;
+  if (!drag.moved && !drag.pan) {
+    const box = canvas.getBoundingClientRect();
+    select(view.pick((e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height));
+  }
+  drag = null;
+};
+canvas.ondblclick = () => view.focus();
+canvas.onkeydown = (e) => {
+  if (!scene) return;
+  const dir = { ArrowLeft: [-14, 0], ArrowRight: [14, 0], ArrowUp: [0, -14], ArrowDown: [0, 14] }[e.key];
+  if (dir) e.shiftKey ? view.pan(...dir) : orbit(...dir);
+  else if (e.key === "Home") $("#reset").click();
+  else if (e.key === "Escape") select(null);
+  else if (e.key.toLowerCase() === "f") view.focus();
+  else if (e.key === "+" || e.key === "=" || e.key === "-") zoom(e.key === "-" ? 0.8 : 1.25);
+  else if (e.key === "[" || e.key === "]") {
+    const i = parts.findIndex((n) => n.id === view.state.selected);
+    select(
+      parts[((i < 0 && e.key === "[" ? 0 : i) + (e.key === "]" ? 1 : -1) + parts.length) % parts.length].id,
+    );
+  } else return;
+  e.preventDefault();
+};
+
+async function load(next, title, example, edit = false) {
+  const resume = edit && frame !== undefined;
+  playback(false);
+  const hash = await sceneDigest(next),
+    nextClip = edit ? clip : next.clips[0];
+  const at = compileSampler(next, nextClip?.id ?? null);
+  const t = edit ? time : 0;
+  if (!(await view.replace(next, hash, at(t), { preserve: edit }))) return false;
+  scene = next;
+  digest = hash;
+  clip = nextClip;
+  sample = at;
+  time = t;
+  isSample = example;
+  materials = new Map(next.materials.map((m) => [m.id, m]));
+  meshes = new Map(next.meshes.map((m) => [m.id, m]));
+  parts = next.nodes.filter((n) => n.meshId);
+  let selected = edit ? view.state.selected : example ? "weight" : null;
+  if (!edit)
+    try {
+      selected = localStorage.getItem("foundry.selection." + hash) ?? selected;
+    } catch {}
+  if (!view.show(undefined, { selected: selected || null })) return false;
+  $("#title").textContent = title;
+  $("#palette").hidden = !example;
+  $("#sample").hidden = example;
+  $("#alert").hidden = true;
+  $("#export").disabled = false;
+  $("#status").textContent = "Scene revision";
+  $("code").textContent = hash.slice(0, 12);
+  for (const key of ["light", "exposure"]) $("#" + key).value = view.state[key];
+  $("#search").value = "";
+  populate();
+  $("#parts").scrollTop = 0;
+  reveal();
+  timeline();
+  stored();
+  playback(edit ? resume : !!clip && !reduce.matches && example);
+  return true;
+}
+async function transaction(work) {
+  if (busy) return;
+  busy = true;
+  try {
+    await work();
+  } catch (err) {
+    error(err.message);
+  } finally {
+    busy = false;
+  }
+}
+async function example() {
+  let s = balance(),
+    choice = "copper";
+  try {
+    const saved = localStorage.getItem("foundry.balance.v1");
+    if (Object.hasOwn(palette, saved)) choice = saved;
+  } catch {}
+  if (choice !== "copper")
+    s = (await applyEdits(s, finishEdit(s, await sceneDigest(s), palette[choice]))).scene;
+  if (await load(s, "Balance", true)) {
+    active = choice;
+    inspect();
+  }
+}
+$("#sample").onclick = () => transaction(example);
+for (const b of document.querySelectorAll(".swatch"))
+  b.onclick = () =>
+    transaction(async () => {
+      if (!isSample || active === b.id) return;
+      const next = await applyEdits(scene, finishEdit(scene, digest, palette[b.id]));
+      if (await load(next.scene, "Balance", true, true)) {
+        active = b.id;
+        inspect();
+        try {
+          localStorage.setItem("foundry.balance.v1", active);
+        } catch {}
+      }
+    });
+$("#open").onclick = () => $("#file").click();
+$("#file").onchange = (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (file)
+    transaction(async () => {
+      const next = file.name.toLowerCase().endsWith(".json")
+        ? parseScene(await file.text())
+        : importGLB(new Uint8Array(await file.arrayBuffer())).scene;
+      await load(next, file.name, false);
+    });
+};
+$("#export").onclick = () =>
+  transaction(async () => {
+    const { bytes } = exportGLB(scene);
+    const selection = view.state.selected ?? "";
+    // Float32 export can legitimately change the document hash.
+    const savedHash = await sceneDigest(importGLB(bytes).scene);
+    try {
+      localStorage.setItem("foundry.selection." + savedHash, selection);
+    } catch {}
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([bytes], { type: "model/gltf-binary" }));
+    a.download = "foundry-" + savedHash.slice(0, 12) + ".glb";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+transaction(async () => {
+  view = createViewport(T, canvas, {
+    onStatus: (r) => {
+      if (r.error) error(r.error);
+      else if (r.restored) $("#alert").hidden = true;
+    },
+  });
+  await example();
+  new ResizeObserver(() => {
+    if (scene && canvas.clientHeight && canvas.clientWidth) view.show();
+  }).observe(canvas);
+  window.addEventListener("pagehide", (e) => {
+    if (!e.persisted) {
+      playback(false);
+      view.dispose();
+    }
+  });
+});

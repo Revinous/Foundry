@@ -1,6 +1,6 @@
 # Licensing checklist
 
-Foundry’s original source is distributed under the [Apache License 2.0](../LICENSE). The current library uses standard JavaScript APIs with no runtime packages. Development uses TypeScript and gltf-validator (Apache-2.0), Three.js and pngjs (MIT). The verification tools use these packages locally. The runtime and browser demo do not bundle them. The demonstration uses browser WebGL 2 and original procedural geometry.
+Foundry’s original source is distributed under the [Apache License 2.0](../LICENSE). The current library uses standard JavaScript APIs with no runtime packages. Development uses TypeScript and gltf-validator (Apache-2.0), Three.js and pngjs (MIT). The verification tools use these packages locally. The optional viewer accepts a host-provided Three.js instance. The loopback demo serves the installed Three.js ES modules from node_modules. Preserve the Three.js license and copyright notice when redistributing those modules. The package ships the adapter without Three.js. The demonstration uses browser WebGL 2 and original procedural geometry.
 
 ### Adding an engine
 

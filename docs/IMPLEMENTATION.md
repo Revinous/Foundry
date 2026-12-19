@@ -66,6 +66,8 @@ The [implemented profile and recovery procedure](GLB.md) defines supported featu
 
 ### D · Realtime inspection
 
+See the [viewport adapter](VIEWER.md) and [local qualification results](STATUS.md). Consumer hardware budgets remain open.
+
 **Owner** — Viewer maintainers. **Input** — A revision, pose and separate viewport preferences.
 
 - Add a replaceable viewer, initially targeting Three.js. Map stable part IDs to drawables and back. Reuse geometry across instances. Keep camera, selection, lights, exposure and playback local to a view. Preserve the camera when a scene revision changes.

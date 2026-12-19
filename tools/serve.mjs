@@ -3,8 +3,19 @@ import { readFile } from "node:fs/promises";
 
 const paths = new Map([
   ["/", "examples/index.html"],
-  ...["balance.mjs", "demo.mjs", "view.mjs", "style.css"].map(f => ["/" + f, "examples/" + f]),
-  ...["animation.js", "edit.js", "index.js", "scene.js", "glb-binary.js", "glb-import.js", "glb-export.js", "archive.js"].map(f => ["/dist/" + f, "dist/" + f]),
+  ...["three.module.js", "three.core.js"].map((f) => ["/" + f, "node_modules/three/build/" + f]),
+  ...["three.mjs", "resources.mjs", "motion.mjs"].map((f) => ["/viewer/" + f, "viewer/" + f]),
+  ...["balance.mjs", "demo.mjs", "style.css"].map((f) => ["/" + f, "examples/" + f]),
+  ...[
+    "animation.js",
+    "edit.js",
+    "index.js",
+    "scene.js",
+    "glb-binary.js",
+    "glb-import.js",
+    "glb-export.js",
+    "archive.js",
+  ].map((f) => ["/dist/" + f, "dist/" + f]),
 ]);
 const server = createServer(async (req, res) => {
   const file = paths.get(req.url);
@@ -12,8 +23,12 @@ const server = createServer(async (req, res) => {
   const type = file.endsWith(".html") ? "text/html" : file.endsWith(".css") ? "text/css" : "text/javascript";
   try {
     const bytes = await readFile(new URL("../" + file, import.meta.url));
-    res.writeHead(200, { "Content-Type": type + "; charset=utf-8", "Cache-Control": "no-store",
-      "Content-Security-Policy": "default-src 'self'; connect-src 'none'; object-src 'none'; frame-ancestors 'none'" });
+    res.writeHead(200, {
+      "Content-Type": type + "; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Content-Security-Policy":
+        "default-src 'self'; connect-src 'none'; object-src 'none'; frame-ancestors 'none'",
+    });
     res.end(bytes);
   } catch {
     res.writeHead(500).end("Run npm run build first.");

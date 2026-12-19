@@ -1,33 +1,100 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Balance · Foundry</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./demo.mjs"></script>
-</head>
-<body>
-  <header><strong><svg viewBox="0 0 32 32" width="30" aria-hidden="true"><path fill="currentColor" d="M3 3h26l-5 7H3zm0 10h19l-5 7H3zm0 10h12l-5 7H3z"/></svg>Foundry</strong><span>SCENE STUDIES &nbsp; / &nbsp; 01</span></header>
-  <main>
-    <section class="stage" aria-label="Interactive sculpture">
-      <canvas aria-label="Rocking sculpture. Drag or use the arrow keys to orbit." tabindex="0"></canvas>
-      <span class="hint">Drag to orbit &nbsp; · &nbsp; Arrow keys</span>
-    </section>
-    <aside>
-      <small>KINETIC SCULPTURE</small>
-      <h1>Balance</h1>
-      <p>A hinged arm and a counterweight share a six-second cycle. Change the finish or scrub through the swing.</p>
-      <fieldset><legend>Counterweight</legend>
-        <button class="swatch" id="copper" aria-pressed="false">Copper</button>
-        <button class="swatch" id="jade" aria-pressed="false">Jade</button>
-        <button class="swatch" id="cobalt" aria-pressed="false">Cobalt</button>
-      </fieldset>
-      <div class="row"><label for="seek">Playback</label><output for="seek">0.00 s</output></div>
-      <input id="seek" type="range" min="0" max="5999" value="0" step="1">
-      <div class="actions"><button id="play">Play</button><button id="reset">Reset view</button></div>
-      <div class="receipt"><span id="status" role="status">Preparing scene</span><code></code></div>
-    </aside>
-  </main>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Foundry · Model inspector</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./demo.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <strong
+        ><svg viewBox="0 0 32 32" width="29" aria-hidden="true">
+          <path fill="currentColor" d="M3 3h26l-5 7H3zm0 10h19l-5 7H3zm0 10h12l-5 7H3z" /></svg
+        >Foundry</strong
+      >
+      <span id="title">Balance</span>
+      <button id="sample" hidden>Balance</button>
+      <button id="export" disabled>Save GLB</button>
+      <button id="open" class="accent">Open GLB</button>
+      <input hidden type="file" id="file" accept=".glb,.json" />
+    </header>
+    <main>
+      <div class="workspace">
+        <section class="stage" aria-label="Scene">
+          <canvas
+            aria-label="3D viewport. Drag or use arrow keys to orbit. Shift to pan. Plus and minus to zoom. Brackets select parts. F focuses, Escape clears."
+            tabindex="0"
+          ></canvas>
+          <div class="bar">
+            <div class="tools">
+              <button id="reset" aria-label="Reset view" title="Reset view (Home)">
+                <svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" /></svg>
+              </button>
+              <button id="out" aria-label="Zoom out" title="Zoom out (−)">−</button>
+              <button id="in" aria-label="Zoom in" title="Zoom in (+)">+</button>
+            </div>
+            <details>
+              <summary>Lighting</summary>
+              <label
+                >Exposure<input id="exposure" type="range" min=".3" max="2.5" value="1" step=".05"
+              /></label>
+              <label
+                >Key angle<input id="light" type="range" min="-3.14" max="3.14" step=".01" value="-.75"
+              /></label>
+            </details>
+          </div>
+          <span class="hint">Drag to orbit · Shift to pan · Scroll to zoom</span>
+          <div id="alert" role="alert" hidden></div>
+        </section>
+        <section class="timeline" aria-label="Animation">
+          <button id="play" class="accent" disabled>Play</button>
+          <select id="clip" aria-label="Animation clip"></select>
+          <input id="seek" aria-label="Seek animation" type="range" min="0" max="6000" step="any" value="0" />
+          <output for="seek">0.00 s</output>
+          <div id="extrema" hidden><button id="low">Low</button><button id="high">High</button></div>
+        </section>
+      </div>
+      <aside>
+        <section class="browser">
+          <div class="row">
+            <h2>Components</h2>
+            <span id="count"></span>
+          </div>
+          <input id="search" type="search" placeholder="Filter components" aria-label="Filter components" />
+          <div id="parts" role="group" aria-label="Select a component"></div>
+        </section>
+        <section class="inspector">
+          <div class="row"><small>Inspector</small><button id="clear">Clear</button></div>
+          <h1 id="component">Choose a component</h1>
+          <p id="identity"></p>
+          <div class="row actions">
+            <button id="focus" disabled>Focus</button
+            ><button id="isolate" aria-pressed="false" disabled>Isolate</button>
+          </div>
+          <div id="material" hidden>
+            <small>Material</small>
+            <div class="finish">
+              <i id="color"></i>
+              <div><b id="name"></b><span id="hex"></span></div>
+            </div>
+            <dl>
+              <dt>Metallic</dt>
+              <dd id="metal"></dd>
+              <dt>Roughness</dt>
+              <dd id="rough"></dd>
+            </dl>
+          </div>
+          <fieldset id="palette" hidden>
+            <legend>Counterweight finish</legend>
+            <button class="swatch" id="copper" aria-label="Copper" title="Copper"></button>
+            <button class="swatch" id="jade" aria-label="Jade" title="Jade"></button>
+            <button class="swatch" id="cobalt" aria-label="Cobalt" title="Cobalt"></button>
+          </fieldset>
+        </section>
+        <footer><span id="status" role="status">Preparing scene</span><code></code></footer>
+      </aside>
+    </main>
+  </body>
 </html>
