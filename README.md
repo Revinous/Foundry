@@ -55,7 +55,7 @@ Prefer a terminal? Run `npm run example` from the checkout to revise, reopen and
 
 ## Code examples
 
-The development package is available from source. In the checkout, run `npm run build` followed by `npm pack --ignore-scripts`. In a separate Node project, install the resulting file with `npm install --offline --ignore-scripts /path/to/revinous-foundry-0.1.0-dev.3.tgz`. There is no npm registry release yet.
+The development package is available from source. In the checkout, run `npm run build` followed by `npm pack --ignore-scripts`. In a separate Node project, install the resulting file with `npm install --offline --ignore-scripts /path/to/revinous-foundry-0.1.0-dev.4.tgz`. There is no npm registry release yet.
 
 Each example runs independently. Save one as `demo.mjs` and run `node demo.mjs`.
 

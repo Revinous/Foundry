@@ -53,7 +53,11 @@ function extrusion(s: Extract<SectionShape, { kind: "extrude" }>, budget: Budget
   record(s.bevel, "bevel", ["radius", "segments"]);
   const r = positive(s.bevel.radius),
     steps = count(s.bevel.segments);
-  check(r * 2 < height, "bevel", "rims overlap");
+  // A fully rounded edge has a single equator. Even nominally equal
+  // dimensions can differ by a few ulps after subtracting two endpoints.
+  const half = height / 2;
+  check(r <= half * (1 + 8 * Number.EPSILON), "bevel", "rims overlap");
+  const shared = Math.fround(r) === Math.fround(height - r);
   reserve((steps + 1) * 4 * p.length, budget.triangles);
   const lower = Array.from({ length: steps + 1 }, (_, k) => {
     const t = ((Math.PI / 2) * k) / steps;
@@ -69,11 +73,11 @@ function extrusion(s: Extract<SectionShape, { kind: "extrude" }>, budget: Budget
         [u, v] = ring[(i + 1) % ring.length]!;
       check((u - x) * b - (v - z) * a > 0, "bevel", "edge collapsed");
     }
-    return { y: r * (1 - Math.cos(t)), profile: ring };
+    return { y: shared && k === steps ? half : r * (1 - Math.cos(t)), profile: ring };
   });
   return lower.concat(
     lower
-      .slice()
+      .slice(0, shared ? -1 : undefined)
       .reverse()
       .map((row) => ({ ...row, y: height - row.y })),
   );

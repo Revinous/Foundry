@@ -213,3 +213,19 @@ test("station tessellation preserves authoring data, joints, IDs and materials",
   assert.deepEqual(copy, studio);
   assert.throws(() => compileStudio(copy, NaN), /density/);
 });
+
+test("fully rounded rims share their equator even after endpoint cancellation", async () => {
+  for (const [from, to] of [[0, 1.1], [3.55, 4.65], [-4.65, -3.55]]) {
+    const source = {
+      version: 1,
+      parts: [["plate", "brass", ["cylinder", [0, 0, from], [0, 0, to], 21.9, 0.55]]],
+      materials: { brass: ["#997733", 0.8, 0.4] },
+      joints: [],
+    };
+    const scene=compileStudio(source);
+    closed(scene.meshes[0]);
+    await verify(scene);
+    source.parts[0][2][4] = 0.6;
+    assert.throws(() => compileStudio(source), /overlap/);
+  }
+});
