@@ -1,0 +1,62 @@
+#film { width:min(76rem,96vw); max-height:95dvh; padding:0; background:#17181c; border:1px solid #45464b; border-radius:14px; }
+#film[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;}
+#f-edit {overflow:auto;}
+#film::backdrop {background:#08090cdf;}
+#film .f-row {display:flex;align-items:center;gap:.48rem;flex-wrap:wrap;}
+#film .f-top {border-bottom:1px solid var(--line);padding:.8rem 1rem;}
+#film strong {font-size:1.07rem;letter-spacing:-.03em;margin-right:auto}
+#film strong span,#f-marker {color:var(--accent)}
+#film #f-close {font-size:1.35rem;border:0;background:none;padding:.12rem .45rem;}
+#film fieldset {border:0;margin:0;padding:0;min-width:0;}
+.f-body {display:grid;grid-template-columns:minmax(0,1fr) 17.8rem;}
+.f-player {padding:1rem;min-width:0;align-self:center;}
+#film canvas {width:min(100%, max(24rem, calc((95dvh - 26rem) * 16 / 9)));margin:auto;height:auto;aspect-ratio:16/9;display:block;background:#0e1015;cursor:auto;border:1px solid #373b47;border-radius:.5rem;}
+#film .f-transport {margin:1rem 0 .5rem;}
+#f-play {min-width:4rem;}
+#film .f-repeat {display:flex;gap:2px;font-variant-numeric:tabular-nums;}
+#film .f-repeat button {padding:.36rem .48rem;font-size:.8rem;}
+#film #f-loop[aria-pressed=true] {color:#ffd7ad;background:#45352b;border-color:var(--accent);}
+#film output {font-variant-numeric:tabular-nums;margin-right:auto;color:#e4ded8;font-size:.85rem;}
+#film .f-tracks {position:relative;padding:0 8px;margin:.6rem 0 1rem;background:#101115;border:1px solid var(--line);border-radius:.5rem;}
+#f-seek {display:block;margin:0 -8px;width:calc(100% + 16px);accent-color:var(--accent);cursor:ew-resize;height:1.8rem;}
+#f-shots {display:flex;gap:0;}
+#film #f-shots button {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:.3rem; padding:.35rem 0;background:#283243;color:#d5e4fd;border:1px solid #52627b;}
+#film #f-shots button[aria-pressed=true] {background:#45352b;color:#ffd7ad;border:1px solid var(--accent);}
+#f-keys {position:relative;height:2rem;max-height:8rem;overflow-y:auto;overflow-x:hidden;margin:0 -8px;}
+#film #f-keys button {margin:0;}
+#film #f-keys button {position:absolute;top:50%;width:16px;height:22px;transform:translate(-50%,-50%);background:none;border:none;color:#999fae;padding:0;}
+#film #f-keys button[aria-pressed=true] {color:var(--accent);}
+#film #f-keys button:hover {color:white}
+#film #f-undo {margin-left:auto;}
+.f-side {background:#1d1e23;border-left:1px solid var(--line);padding:.9rem 1rem;}
+#film .f-mode {display:grid;grid-template-columns:.8fr 1.2fr;padding:3px;background:#111216;border-radius:8px;margin-bottom:1rem;}
+#film .f-mode button {border:none;color:#b9b9c1;background:transparent;font-size:.79rem;padding:.48rem .28rem;}
+#film .f-mode button[aria-pressed=true] {background:#383940;color:white;}
+#film #f-look-tab[data-active=true]::after {content:"";display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:var(--accent);vertical-align:middle;}
+#film #f-look-state {color:var(--accent);}
+#film #f-look-panel label {margin-bottom:.48rem;}
+#film #f-look-panel input {font-variant-numeric:tabular-nums;}
+@media (min-width:50.01rem) {
+  #film .f-body {height:100%;}
+  #film .f-side {overflow:auto;min-height:0;}
+}
+#film h3 {display:flex;justify-content:space-between;font-size:.9rem;margin:.2rem 0 .7rem;font-weight:600;}
+#film h3:nth-of-type(2) {padding-top:1rem;border-top:1px solid var(--line);margin-top:1rem;}
+#film .f-pair, #film .f-aim {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.7rem;}
+#film .f-aim {grid-template-columns:repeat(3,minmax(0,1fr));}
+#film label {display:grid;gap:.2rem;color:#c0c0ca;font-size:.78rem;margin-bottom:.7rem;}
+#film .f-side :is(select,input) {width:100%;padding:.44rem;border-radius:.38rem;background:#121317;border:1px solid #43454e;color:#fbfbfc;}
+#film p, #film .f-bottom {font-size:.8rem;color:#babac5;}
+#film p {margin-top:.7rem;}
+#film .f-bottom {border-top:1px solid var(--line);padding:.72rem 1rem;}
+#f-note {margin-right:auto;}
+#f-note[data-error=true] {color:#ffab84;}
+#f-progress {accent-color:var(--accent);}
+@media (max-width:50rem) {
+  .f-body {grid-template-columns:1fr;}
+  .f-side {border-left:none;border-top:1px solid var(--line);}
+  #film .f-top strong {width:100%;}
+  #film button,#film select {padding:.38rem .48rem;}
+  #film .f-player {padding:.7rem;}
+  #film output {font-size:.74rem;}
+}

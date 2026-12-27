@@ -1,7 +1,7 @@
 import { readFile, mkdir, writeFile, readdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { sha, notices, modelFiles } from "./distribution.mjs";
+import { sha, notices, modelFiles, runtimeModules } from "./distribution.mjs";
 
 const read = path => readFile(new URL("../" + path, import.meta.url));
 const source = {
@@ -9,11 +9,11 @@ const source = {
   "three.module.js": "node_modules/three/build/three.module.js",
   "three.core.js": "node_modules/three/build/three.core.js",
 };
-for (const file of ["three.mjs", "resources.mjs", "motion.mjs"]) source["viewer/" + file] = "viewer/" + file;
-for (const file of ["balance.mjs", "iris.mjs", "mochi.mjs", "sculpt.mjs", "playground.mjs", "demo.mjs", "author.mjs", "style.css", "mark.svg"])
+for (const file of ["three.mjs", "resources.mjs", "motion.mjs", "cinema.mjs"]) source["viewer/" + file] = "viewer/" + file;
+for (const file of ["balance.mjs", "iris.mjs", "mochi.mjs", "sculpt.mjs", "lattice.mjs", "playground.mjs", "demo.mjs", "stage.mjs", "stage.css", "film.mjs", "film.css", "author.mjs", "style.css", "mark.svg"])
   source[file] = "examples/" + file;
 for (const file of Object.keys(modelFiles)) source[file.slice("examples/".length)] = file;
-for (const file of "animation joints motion-check events edit index scene glb-binary geometry geometry-core geometry-sculpt mesh-field topology artist finish studio studio-guide studio-shapes geometry-sections geometry-boolean glb-import glb-export archive".split(" "))
+for (const file of runtimeModules)
   source["dist/" + file + ".js"] = "dist/" + file + ".js";
 
 export async function siteFile(path, hosted = false) {

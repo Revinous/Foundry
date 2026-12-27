@@ -19,6 +19,9 @@ jobs:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - run: npm ci --ignore-scripts
+      - name: Review Canvas creative authority when the private engine is present
+        if: hashFiles('canvas-engine/src/**') != ''
+        run: node canvas-engine/authority.mjs
       - run: npm test
       - run: npm run example
       - run: npm run release:check

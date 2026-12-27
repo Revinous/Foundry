@@ -92,9 +92,9 @@ export function inspectMotion(scene: Scene, clipId: string, options: Inspection 
     while (cursor !== null) {
       const j = joints.get(cursor);
       const node: Scene["nodes"][number] = scene.nodes[indices.get(cursor)!]!;
-      if (j?.kind === "hinge" && stationary && node.parentId === null) rootHinge = node.transform;
+      if (j && j.kind !== "slider" && stationary && node.parentId === null) rootHinge = node.transform;
       if (j) stationary = false;
-      if (j?.kind === "hinge") linear = false;
+      if (j && j.kind !== "slider") linear = false;
       cursor = node.parentId;
     }
     // A rigid subtree under a single root hinge fits inside a sphere about
@@ -147,7 +147,7 @@ export function inspectMotion(scene: Scene, clipId: string, options: Inspection 
   const times = new Set<number>();
   const ranges = motion.joints.map((j) => ({
     id: j.id,
-    unit: j.kind === "hinge" ? "rad" : "m",
+    unit: j.kind === "slider" ? "m" : "rad",
     low: { value: Infinity, timeMs: 0 },
     high: { value: -Infinity, timeMs: 0 },
   }));
@@ -172,11 +172,19 @@ export function inspectMotion(scene: Scene, clipId: string, options: Inspection 
       overlap: false,
     };
   });
+  const previousAngles = motion.joints.map(() => 0);
   for (const timeMs of samples) {
     const pose = at(timeMs);
     motion.joints.forEach((j, i) => {
       const index = indices.get(j.nodeId)!;
-      const value = displacement(j, pose.nodes[index]!.local, scene.nodes[index]!.transform);
+      let value = displacement(j, pose.nodes[index]!.local, scene.nodes[index]!.transform);
+      if (j.kind === "rotor") {
+        // Keys and their midpoints are ordered, with well under a half-turn
+        // between samples. Recover the signed angle through each quaternion wrap.
+        const tau=2*Math.PI;
+        value += tau*Math.round((previousAngles[i]!-value)/tau);
+        previousAngles[i]=value;
+      }
       const range = ranges[i]!;
       if (value < range.low.value) range.low = { value, timeMs };
       if (value > range.high.value) range.high = { value, timeMs };

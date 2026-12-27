@@ -16,7 +16,7 @@ function rotate([x, y, z]: Vec3, angle: number, [a, b, c, d]: Quat): Quat {
 
 function bake(j: Joint, node: SceneNode, draft: Draft, path: string): Track {
   const { min, max, axis, keys, easing, kind, nodeId } = j;
-  check(kind === "hinge" || kind === "slider", path, "unknown joint type");
+  check(kind === "hinge" || kind === "slider" || kind === "rotor", path, "unknown joint type");
   check(
     Array.isArray(axis) &&
       axis.length === 3 &&
@@ -37,6 +37,11 @@ function bake(j: Joint, node: SceneNode, draft: Draft, path: string): Track {
   );
   check(easing === "linear" || easing === "smoothstep" || easing === "smootherstep", path, "unknown easing");
   check(Array.isArray(keys) && keys.length >= 2, path, "expected at least two keys");
+  const tau = 2 * Math.PI;
+  if (kind === "rotor") {
+    check(draft.loop && draft.motion.driver === "timeline", path, "rotor needs a looping timeline");
+    check(min === 0 || max === 0, path, "rotor must have one direction");
+  }
   const samples = [{ timeMs: 0, value: 0 }];
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i]!;
@@ -49,11 +54,19 @@ function bake(j: Joint, node: SceneNode, draft: Draft, path: string): Track {
     }
     const a = keys[i - 1]!;
     check(Number.isFinite(timeMs) && timeMs > a.timeMs && timeMs <= draft.durationMs, path, "invalid time");
+    if (kind === "rotor") {
+      const arc = value - a.value;
+      check(
+        (min === 0 ? arc >= 0 : arc <= 0) && Math.abs(arc) <= tau * (1 + Number.EPSILON * keys.length),
+        path,
+        "rotor needs one direction and at most one turn between keys",
+      );
+    }
     // Split long arcs so a shortest-path quaternion interpolator follows the authored direction.
     const steps =
       easing !== "linear"
         ? 32
-        : kind === "hinge"
+        : kind !== "slider"
           ? Math.max(1, Math.ceil(Math.abs(value - a.value) / (Math.PI / 2)))
           : 1;
     for (let k = 1; k <= steps; k++) {
@@ -82,10 +95,17 @@ function bake(j: Joint, node: SceneNode, draft: Draft, path: string): Track {
     "stationary joint",
   );
   if (draft.motion.driver === "event") check(last.value !== 0, path, "event needs a destination");
-  else check(last.value === 0, path, "missing return to rest");
+  else if (kind === "rotor") {
+    const turns = Math.round(last.value / tau);
+    check(
+      turns !== 0 && Math.abs(last.value - turns * tau) <= Number.EPSILON * Math.abs(last.value) * 4,
+      path,
+      "rotor needs whole turns",
+    );
+  } else check(last.value === 0, path, "missing return to rest");
   const { rotation, translation } = node.transform;
   const common = { nodeId, interpolation: "linear" } as const;
-  if (kind === "hinge")
+  if (kind !== "slider")
     return {
       ...common,
       channel: "rotation",
@@ -164,11 +184,18 @@ export function validateMotion(nodes: ReadonlyMap<string, SceneNode>, clip: Clip
         t.keys.length === actual.keys.length &&
         t.keys.every((k, j) => {
           const row = actual.keys[j]!;
+          const value = row.value;
           return (
             k.timeMs === row.timeMs &&
+            typeof k.value !== "boolean" && typeof value !== "boolean" &&
             k.value.every(
               (v, d) =>
-                Number.isFinite(Math.fround(v)) && (row.value[d] === v || row.value[d] === Math.fround(v)),
+                Number.isFinite(Math.fround(v)) &&
+                (value[d] === v || value[d] === Math.fround(v) ||
+                  // Different JS engines may round trig in the joint bake a few
+                  // bits apart. Keep the actual track and its digest untouched.
+                  (t.channel === "rotation" && Math.fround(value[d]!) === Math.fround(v) &&
+                   Math.abs(value[d]! - v) <= 4 * Number.EPSILON)),
             )
           );
         }),

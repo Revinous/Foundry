@@ -21,6 +21,8 @@ def bind(stage, mesh, item, index, uv):
     surface.CreateInput("metallic", T.Float).Set(item["metallic"])
     surface.CreateInput("roughness", T.Float).Set(item["roughness"])
     surface.CreateInput("emissiveColor", T.Color3f).Set(Gf.Vec3f(*item["emission"]))
+    for name in ("clearcoat", "clearcoatRoughness", "transmission", "anisotropy"):
+        surface.CreateInput(name, T.Float).Set(item[name])
     base = surface.CreateInput("diffuseColor", T.Color3f)
     base.Set(Gf.Vec3f(*item["baseColor"]))
     if "baseColorPng" in item:
@@ -43,8 +45,9 @@ def bind(stage, mesh, item, index, uv):
     UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(material)
 
 
-def write():
-    data = json.loads(Path("frame.json").read_bytes())
+def write(data=None):
+    if data is None:
+        data = json.loads(Path("frame.json").read_bytes())
     stage = Usd.Stage.CreateNew("frame.usdc")
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.y)
     UsdGeom.SetStageMetersPerUnit(stage, 1)
@@ -60,9 +63,42 @@ def write():
     view = Gf.Matrix4d().SetLookAt(Gf.Vec3d(*c["eye"]), Gf.Vec3d(*c["center"]), Gf.Vec3d(0, 1, 0))
     camera.AddTransformOp().Set(view.GetInverse())
     for i, item in enumerate(data["parts"]):
-        mesh = UsdGeom.Mesh.Define(stage, f"/Frame/Part{i}")
+        copies = data["placements"][i] if "placements" in data else []
+        path = f"/Frame/Part{i}"
+        if copies:
+            template = f"/Template{i}"
+            stage.CreateClassPrim(template)
+            path = template + "/Mesh"
+            for copy in copies:
+                xform = UsdGeom.Xform.Define(stage, f"/Frame/Instance{copy['node']}")
+                prim = xform.GetPrim()
+                prim.GetReferences().AddInternalReference(template)
+                prim.SetInstanceable(True)
+                xform.AddTransformOp().Set(Gf.Matrix4d(*copy["matrix"]))
         matrix = np.asarray(item["matrix"], dtype=float).reshape(4, 4).T
         basis = matrix[:3, :3]
+        if "curves" in item:
+            strands = []
+            for strand in item["curves"]:
+                p = np.asarray(strand, dtype=float)
+                # Linear ghost knots pin both the endpoint and the endpoint
+                # radius without introducing a zero tangent. Ends stay open.
+                strands.append(np.vstack((2*p[0]-p[1], p, 2*p[-1]-p[-2])))
+            p = np.concatenate(strands)
+            widths = (2*p[:,3]*np.linalg.norm(basis[:,0])).astype(np.float32)
+            if not np.isfinite(widths).all() or np.any(widths<=0):
+                raise ValueError("Invalid spline widths")
+            curves = UsdGeom.BasisCurves.Define(stage, path)
+            curves.CreateTypeAttr("cubic")
+            curves.CreateBasisAttr("bspline")
+            curves.CreateWrapAttr("nonperiodic")
+            curves.CreateCurveVertexCountsAttr(Vt.IntArray(list(map(len, strands))))
+            curves.CreatePointsAttr(vectors(p[:,:3] @ basis.T + matrix[:3, 3]))
+            curves.CreateWidthsAttr(Vt.FloatArray.FromNumpy(widths))
+            curves.SetWidthsInterpolation("vertex")
+            bind(stage, curves, item, i, None)
+            continue
+        mesh = UsdGeom.Mesh.Define(stage, path)
         points = np.asarray(item["positions"]).reshape(-1, 3) @ basis.T + matrix[:3, 3]
         faces = np.asarray(item["indices"], dtype=np.int32).reshape(-1, 3)
         if np.linalg.det(basis) < 0:
@@ -72,7 +108,11 @@ def write():
         mesh.CreateFaceVertexCountsAttr(Vt.IntArray(len(faces), 3))
         mesh.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(faces.flatten()))
         if "normals" in item:
-            normals = np.asarray(item["normals"]).reshape(-1, 3) @ np.linalg.inv(basis)
+            normals = np.asarray(item["normals"]).reshape(-1, 3)
+            if item.get("deformed"):
+                from surfaces import reframe
+                normals = reframe(item, normals)
+            normals = normals @ np.linalg.inv(basis)
             normals /= np.linalg.norm(normals, axis=1, keepdims=True)
             mesh.CreateNormalsAttr(vectors(normals))
             mesh.SetNormalsInterpolation("vertex")

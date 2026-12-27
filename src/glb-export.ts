@@ -1,3 +1,4 @@
+import { encodeLayers } from "./material-layers.js";
 import { validateScene, check, canonicalJSON } from "./scene.js";
 import type { Scene } from "./types.js";
 import { run, Writer, unitNormals } from "./glb-binary.js";
@@ -26,6 +27,7 @@ export function exportGLB(input: Scene) {
     check(scene.nodes.length, "nodes", "empty scene");
     const w = new Writer(report);
     const images: Row[] = [];
+    const used = new Set<string>();
     const materials = scene.materials.map((m) => {
       let baseColorTexture;
       if (m.baseColorPng) {
@@ -34,6 +36,7 @@ export function exportGLB(input: Scene) {
       }
       return {
         ...identity(m),
+        extensions: encodeLayers(m, used),
         ...(m.opacity!==undefined?{alphaMode:"BLEND"}:{}),
         ...(m.emission?{emissiveFactor:m.emission}:{}),
         pbrMetallicRoughness: {
@@ -101,14 +104,25 @@ export function exportGLB(input: Scene) {
 
     const animations = scene.clips.map((clip) => {
       const path = "clips." + clip.id;
+      check(!clip.meshSamples, path, "vertex caches require an editable scene or film project");
       check(clip.tracks.length, path, "empty clip");
       const samplers: Row[] = [];
       const needsHold = clip.tracks.every((t) => t.keys.at(-1)!.timeMs < clip.durationMs);
       const channels = clip.tracks.map((track, sampler) => {
         const p = path + "." + track.nodeId + "." + track.channel;
+        const index = nodeIds.get(track.nodeId)!;
+        const gate = track.channel === "visibility";
+        if (gate) {
+          report.push({ path: p, detail: "GLB players use stepped zero/unit scale for visibility." });
+        }
         const timeMs = track.keys.map((k) => k.timeMs);
         const values: number[] = [];
         for (const key of track.keys) {
+          if (typeof key.value === "boolean") {
+            const n = Number(key.value);
+            values.push(n, n, n);
+            continue;
+          }
           if (track.channel === "scale")
             check(
               key.value.every((x) => Math.fround(x) > 0),
@@ -121,7 +135,7 @@ export function exportGLB(input: Scene) {
         const hold = needsHold && sampler === 0;
         if (hold) {
           timeMs.push(clip.durationMs);
-          values.push(...track.keys.at(-1)!.value);
+          values.push(...values.slice(track.channel === "rotation" ? -4 : -3));
         }
         const input = w.write(
           timeMs.map((t) => t / 1000),
@@ -134,11 +148,10 @@ export function exportGLB(input: Scene) {
           input,
           output,
           interpolation: track.interpolation.toUpperCase(),
-          extras: { foundry: { timeMs, ...(hold ? { hold } : {}) } },
+          extras: { foundry: { timeMs, ...(hold ? { hold } : {}), ...(gate ? { visibility: true } : {}) } },
         });
-        const index = nodeIds.get(track.nodeId)!;
         const node = track.channel === "translation" ? index : joints[index]!;
-        return { sampler, target: { node, path: track.channel } };
+        return { sampler, target: { node, path: gate ? "scale" : track.channel } };
       });
       if (clip.motion)
         report.push({
@@ -159,6 +172,7 @@ export function exportGLB(input: Scene) {
     });
     const bytes = w.finish({
       asset: { version: "2.0", generator: "Foundry" },
+      extensionsUsed: optional([...used]),
       scene: 0,
       scenes: [{ nodes: roots }],
       nodes,

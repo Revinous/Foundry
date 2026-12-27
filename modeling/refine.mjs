@@ -84,7 +84,12 @@ export async function refineStudio(options) {
   );
   const start = structuredClone(options.source),
     scope = structuredClone(options.scope);
-  const run = await fingerprint({ operation, brief, minimum, scope, start, guide: studioGuide, patchGuide });
+  const renderer = options.render.identity;
+  if (renderer !== undefined) requireThat(typeof renderer === "string" && renderer.trim(), "Invalid renderer identity");
+  const instructions = scope.localParts?.length
+    ? patchGuide + '\nFor an isolated shared finish you may also include "localMaterials" mapping an existing material ID to {"parts":["id"],"value":[complete new specification]}. Choose a proper subset of its current users in both parts and localParts. Do not change the original or reassign these parts.'
+    : patchGuide;
+  const run = await fingerprint({ ...(renderer ? { renderer } : {}), operation, brief, minimum, scope, start, guide: studioGuide, patchGuide: instructions });
   const history = [],
     seen = new Set(),
     receipts = new Set();
@@ -103,13 +108,15 @@ export async function refineStudio(options) {
       return { png: Buffer.from(frame).toString("base64") };
     });
     const images = new Uint8Array(Buffer.from(capture.png, "base64"));
-    const binding = await fingerprint({ ...key, images: sha(images) });
+    const evidence = { imageSha256: sha(images), glbSha256: key.glb, renderer: renderer ?? null };
+    const binding = await fingerprint({ ...key, images: evidence.imageSha256 });
     signal?.throwIfAborted();
     const review = await once(directory, binding, (id) =>
       options.review({
         brief,
         binding: id,
         images: images.slice(),
+        evidence: { ...evidence },
         inspection: structuredClone(inspection),
         signal,
       }),
@@ -117,7 +124,7 @@ export async function refineStudio(options) {
     checkReview(review, binding);
     requireThat(!receipts.has(review.receipt), "Reused review receipt");
     receipts.add(review.receipt);
-    const item = { ...key, binding, review, edit };
+    const item = { ...key, binding, review, edit, evidence };
     history.push(item);
     seen.add(key.scene);
     return { source, inspection, images, item };
@@ -148,9 +155,10 @@ export async function refineStudio(options) {
           source: structuredClone(best.source),
           scope: structuredClone(scope),
           images: best.images.slice(),
+          evidence: { ...best.item.evidence },
           feedback: structuredClone(history),
           inspection: structuredClone(best.inspection),
-          instructions: patchGuide + "\n" + studioGuide,
+          instructions: instructions + "\n" + studioGuide,
           signal,
         }),
       };

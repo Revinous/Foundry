@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {buildCharacter} from "../modeling/character/index.mjs";
+import {measurePortrait,bindPortrait,checkRegion} from "../tools/workshop/portrait.mjs";
+
+test("portrait binding survives component order, refuses aliases and detects out-of-scope deformation",()=>{
+  const {scene,world,landmarks,controls}=buildCharacter({detail:"preview",variant:"cedar"});
+  const snapshot=()=>measurePortrait(scene,{shots:[]},world,landmarks,controls);
+  const initial=snapshot();
+  for(const parts of [scene.nodes,scene.meshes,scene.materials,scene.clips[0].meshSamples])parts.reverse();
+  assert.deepEqual(snapshot(),initial);
+  const receipt={context:"fixture",id:"actor",revision:1,proof:{filmSha256:"a",worldSha256:"b"}};
+  const before=bindPortrait(initial,receipt);
+  const prior=scene.nodes.find(n=>n.id==="bust");
+  const oldMaterial=prior.materialId;
+  prior.materialId="lip";
+  assert.throws(snapshot,/Shared portrait material/);
+  if(oldMaterial===undefined)delete prior.materialId;
+  else prior.materialId=oldMaterial;
+  scene.meshes.push(scene.meshes[0]);
+  assert.throws(snapshot,/Ambiguous/);
+  scene.meshes.pop();
+  const lip=scene.meshes.find(m=>m.id==="lip");
+  const sample=scene.clips[0].meshSamples.find(m=>m.meshId==="face");
+  const after=()=>bindPortrait(snapshot(),{...receipt,revision:2},before.master);
+  const edit={region:"mouth",control:"fullness",value:1.05};
+  lip.positions[3*(65*3+1)]+=.0001;
+  controls.fullness=edit.value;
+  checkRegion(before,after(),edit);
+  const prev=sample.positions[1][0];
+  sample.positions[1][0]+=.0002;
+  assert.throws(()=>checkRegion(before,after(),edit),/Unexpected/);
+  sample.positions[1][0]=prev;
+  [lip.indices[0],lip.indices[1]]=[lip.indices[1],lip.indices[0]];
+  assert.throws(snapshot,/Invalid facial correspondence/);
+  assert.throws(()=>checkRegion(before,after(),edit),/Invalid facial correspondence/);
+});

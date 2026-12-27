@@ -1,3 +1,6 @@
+import { applyStack } from "./studio-stack.js";
+import { poly } from "./studio-poly.js";
+import { revolve } from "./studio-revolve.js";
 import { count } from "./geometry-core.js";
 import { check } from "./scene.js";
 import { add, sub, cross, unit, dot, mul, positive, finite, vector } from "./geometry-core.js";
@@ -59,9 +62,17 @@ function path(rows: unknown, loft: boolean, steps: number) {
       out.push(
         b.map((v: number, j: number) => {
           const w = c[j];
-          if (j >= 3 || (loft && j === 0)) return v + (w - v) * t;
+          if (loft && j === 0) return v + (w - v) * t;
+          if (j >= 3) {
+            // Monotone cubic radii avoid ridges and never overshoot a thin tip.
+            const slope = (p: number, q: number) => (p * q > 0 ? (2 * p * q) / (p + q) : 0);
+            const m = slope(v - a[j], w - v),
+              n = slope(w - v, d[j] - w);
+            return v + (w - v) * t * t * (3 - 2 * t) + t * (1 - t) * ((1 - t) * m - t * n);
+          }
           return (
-            v + 0.5 * t * (w - a[j] + t * (2 * a[j] - 5 * v + 4 * w - d[j] + t * (3 * v - 3 * w + d[j] - a[j])))
+            v +
+            0.5 * t * (w - a[j] + t * (2 * a[j] - 5 * v + 4 * w - d[j] + t * (3 * v - 3 * w + d[j] - a[j])))
           );
         }),
       );
@@ -86,7 +97,9 @@ function rings(id: string, rows: number[][], tube: boolean, n = 24): Mesh {
       const a = i * n + j,
         b = i * n + ((j + 1) % n),
         f = (j * 2 * Math.PI) / n;
-      positions.push(...add(c, add(mul(u, row[3]! * Math.cos(f)), mul(v, (row[4] ?? row[3]!) * Math.sin(f)))));
+      positions.push(
+        ...add(c, add(mul(u, row[3]! * Math.cos(f)), mul(v, (row[4] ?? row[3]!) * Math.sin(f)))),
+      );
       if (i) indices.push(a - n, a, b, b, b - n, a - n);
     }
   }
@@ -94,13 +107,85 @@ function rings(id: string, rows: number[][], tube: boolean, n = 24): Mesh {
   for (let i = 1; i < n - 1; i++) indices.push(0, i, i + 1, last, last + i + 1, last + i);
   return { id, positions, indices };
 }
-export function makeShape(id: string, args: unknown, density = 1): Mesh {
+export function makeShape(id: string, args: unknown, density = 1, target?: (ref: string) => Mesh): Mesh {
   const sides = (count: number) => 4 * Math.max(2, Math.round((count * density) / 4));
   check(Array.isArray(args), "shape", "expected array");
   const [name, a, b, c, d] = args;
   let mesh: Mesh,
     transform = (p: Vec3) => p;
-  if (name === "field") {
+  if (name === "stack") {
+    check(
+      args.length === 3 && Array.isArray(a) && a[0] !== "stack",
+      "stack",
+      "one base and one flat modifier list required",
+    );
+    return applyStack(a[0] === "poly" ? { id, poly: a } : makeShape(id, a, density), b, target);
+  }
+  if (name === "poly") return poly(id, args);
+  if (name === "patch") {
+    check(
+      args.length === 4 && Array.isArray(a) && a.length === 4,
+      "patch",
+      "expected rows, segments and thickness",
+    );
+    vector(b, 2);
+    const rows = a.map((row) => {
+      check(Array.isArray(row) && row.length === 4, "patch", "expected four points per row");
+      return row.map((p) => metres(xyz(p)));
+    });
+    const cuts = (value: number) => Math.max(3, Math.round(count(value) * density));
+    check(b[0] >= 3 && b[1] >= 3, "patch", "at least three intervals per axis");
+    return buildGeometry({
+      id,
+      shape: { kind: "patch", rows, segments: [cuts(b[0]), cuts(b[1])], thickness: positive(c) / 1000 },
+    });
+  }
+  if (name === "revolve") {
+    check(
+      args.length === 3 || args.length === 4,
+      "revolve",
+      "expected center, profile and optional segments",
+    );
+    const cuts = count(c === undefined ? 48 : c);
+    check(cuts >= 3 && cuts <= 512, "revolve", "expected 3..512 segments");
+    return revolve(id, b, Math.max(3, Math.round(cuts * density)), xyz(a));
+  }
+  if (name === "extrude") {
+    check(
+      args.length === 4 || args.length === 5,
+      "extrude",
+      "expected origin, profile, height and optional bevel",
+    );
+    const start = xyz(a),
+      bevel = finite(d ?? 0);
+    mesh = buildGeometry({
+      id,
+      shape: {
+        kind: "extrude",
+        profile: b,
+        height: positive(c),
+        ...(bevel ? { bevel: { radius: bevel, segments: Math.max(2, Math.round(4 * density)) } } : {}),
+      },
+    });
+    transform = (p) => add(p, start);
+  } else if (name === "sweep") {
+    check(
+      args.length === 5 && Array.isArray(b) && b.length === 4,
+      "sweep",
+      "expected profile, four control points, reference and end scale",
+    );
+    mesh = buildGeometry({
+      id,
+      shape: {
+        kind: "sweep",
+        profile: a,
+        curve: [xyz(b[0]), xyz(b[1]), xyz(b[2]), xyz(b[3])],
+        reference: xyz(c),
+        segments: sides(40),
+        endScale: positive(d),
+      },
+    });
+  } else if (name === "field") {
     check(
       args.length === 4 && Array.isArray(c) && c.length <= 128 && a <= 80 && a >= 24,
       "field",
@@ -108,7 +193,8 @@ export function makeShape(id: string, args: unknown, density = 1): Mesh {
     );
     const steps: BooleanShape["steps"] = c.map((row) => {
       check(
-        Array.isArray(row) && row.length === (["blend", "roundCut", "roundIntersect"].includes(row[0]) ? 3 : 2),
+        Array.isArray(row) &&
+          row.length === (["blend", "roundCut", "roundIntersect"].includes(row[0]) ? 3 : 2),
         "field",
         "bad step",
       );
@@ -118,6 +204,7 @@ export function makeShape(id: string, args: unknown, density = 1): Mesh {
       id,
       shape: {
         kind: "boolean",
+        extraction: "net",
         seed: primitive(b),
         steps,
         resolution: Math.max(24, Math.round(count(a) * density)),

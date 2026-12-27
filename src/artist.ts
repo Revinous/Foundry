@@ -9,10 +9,54 @@ export interface Approval {
   source: string;
   parts: readonly string[];
   materials: readonly string[];
+  localParts?: readonly string[];
 }
+// Copy on write. A caller must explicitly grant local material bindings. It need
+// not grant writes to the shared source. The patch cannot name a new resource.
+function detach(
+  input: unknown,
+  original: unknown[][],
+  rows: unknown[][],
+  materials: Record<string, unknown>,
+  global: object,
+  approval: Approval,
+) {
+  check(input !== null && typeof input === "object" && !Array.isArray(input), "local", "expected map");
+  for (const [key, item] of Object.entries(input)) {
+    const edit = record(item, "local", ["parts", "value"]);
+    check(
+      Object.hasOwn(materials, key) && !Object.hasOwn(global, key),
+      "local",
+      "unknown or conflicting source",
+    );
+    check(Array.isArray(edit.parts) && edit.parts.length > 0, "local", "expected users");
+    const ids = edit.parts.map((v) => identifier(v, "local")).sort();
+    const users = original.filter((row) => row[1] === key);
+    check(new Set(ids).size === ids.length && ids.length < users.length, "local", "need a proper subset");
+    check(canonicalJSON(edit.value) !== canonicalJSON(materials[key]), "local", "unchanged finish");
+    const stem = "local." + ids[0];
+    let copy = stem;
+    for (let i = 2; Object.hasOwn(materials, copy); i++) copy = stem + "." + i;
+    for (const id of ids) {
+      const row = rows.find((r) => r[0] === id);
+      check(
+        row &&
+          row[1] === key &&
+          users.some((r) => r[0] === id) &&
+          approval.parts.includes(id) &&
+          approval.localParts?.includes(id),
+        "local",
+        "unauthorized or rebound part",
+      );
+      row[1] = copy;
+    }
+    materials[copy] = edit.value;
+  }
+}
+
 export async function proposeStudio(original: unknown, patch: unknown, approval: Approval) {
   const source = structuredClone(original);
-  const change = record(structuredClone(patch), "patch", ["parts", "materials"]);
+  const change = record(structuredClone(patch), "patch", ["parts", "materials"], ["localMaterials"]);
   const base = compileStudio(source);
   const doc = record(source, "source", ["version", "materials", "parts", "joints"]);
   check((await fingerprint(source)) === approval.source, "patch", "stale source");
@@ -32,9 +76,10 @@ export async function proposeStudio(original: unknown, patch: unknown, approval:
     check(approval.parts.includes(id) && !edits.has(id), "patch", "unauthorized or duplicate edit " + id);
     edits.set(id, part);
   }
-  doc.parts = (doc.parts as unknown[][]).map((row) => {
+  const originalRows = doc.parts as unknown[][];
+  doc.parts = originalRows.map((row) => {
     const id = row[0] as string;
-    if (!edits.has(id)) return row;
+    if (!edits.has(id)) return [...row];
     const next = edits.get(id) as unknown[];
     check(next[3] === row[3], id, "joint changed");
     edits.delete(id);
@@ -48,6 +93,16 @@ export async function proposeStudio(original: unknown, patch: unknown, approval:
       "unknown or unauthorized finish " + id,
     );
     materials[id] = m;
+  }
+  if (Object.hasOwn(change, "localMaterials")) {
+    detach(
+      change.localMaterials,
+      originalRows,
+      doc.parts as unknown[][],
+      materials,
+      change.materials,
+      approval,
+    );
   }
   const scene = compileStudio(source);
   const digest = await sceneDigest(scene);

@@ -5,7 +5,13 @@ import { tmpdir } from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildGeometry, modifyGeometry, inspectTopology } from "@revinous/foundry/geometry";
-import { compileStudio, inspectStudio, proposeStudio, fingerprint, paintTile } from "@revinous/foundry/studio";
+import {
+  compileStudio,
+  inspectStudio,
+  proposeStudio,
+  fingerprint,
+  paintTile,
+} from "@revinous/foundry/studio";
 import { verify } from "../tools/verify.mjs";
 const cube = {
   kind: "extrude",
@@ -215,17 +221,84 @@ test("station tessellation preserves authoring data, joints, IDs and materials",
 });
 
 test("fully rounded rims share their equator even after endpoint cancellation", async () => {
-  for (const [from, to] of [[0, 1.1], [3.55, 4.65], [-4.65, -3.55]]) {
+  for (const [from, to] of [
+    [0, 1.1],
+    [3.55, 4.65],
+    [-4.65, -3.55],
+  ]) {
     const source = {
       version: 1,
       parts: [["plate", "brass", ["cylinder", [0, 0, from], [0, 0, to], 21.9, 0.55]]],
       materials: { brass: ["#997733", 0.8, 0.4] },
       joints: [],
     };
-    const scene=compileStudio(source);
+    const scene = compileStudio(source);
     closed(scene.meshes[0]);
     await verify(scene);
     source.parts[0][2][4] = 0.6;
     assert.throws(() => compileStudio(source), /overlap/);
   }
+});
+
+test("a local finish detaches only authorized users and survives GLB and replay", async () => {
+  const { exportGLB, importGLB } = await import("@revinous/foundry");
+  const grant = { source: await fingerprint(studio), parts: ["orb"], materials: [], localParts: ["orb"] };
+  const value = ["#ab693e", 0.8, 0.38, [], { pattern: ["brush", "#512b19", 30, 0.25, 2] }];
+  const make = (parts, finish = value) => ({
+    parts: [],
+    materials: {},
+    localMaterials: { lamp: { parts, value: finish } },
+  });
+  const patch = make(["orb"]);
+  const result = await proposeStudio(studio, patch, grant);
+  const saved = JSON.parse(JSON.stringify(result.source));
+  const before = compileStudio(studio);
+  const key = saved.parts[1][1];
+  assert.equal(key, "local.orb");
+  assert.deepEqual(saved.materials[key], value);
+  assert.deepEqual(saved.materials.lamp, studio.materials.lamp);
+  assert.deepEqual(saved.parts[2], studio.parts[2]);
+  assert.equal(studio.parts[1][1], "lamp");
+  assert.equal((await proposeStudio(studio, patch, grant)).revision, result.revision);
+  const scene = importGLB(exportGLB(compileStudio(saved)).bytes).scene;
+  assert.equal(scene.nodes.find((n) => n.id === "orb").materialId, key);
+  assert.equal(scene.nodes.find((n) => n.id === "post").materialId, "lamp");
+  assert.deepEqual(result.scene.clips, before.clips);
+  // UV seams duplicate vertices. Compare the actual triangles in draw order.
+  const triangles = (scene) =>
+    scene.meshes.map((m) => m.indices.flatMap((i) => m.positions.slice(3 * i, 3 * i + 3)));
+  assert.deepEqual(triangles(result.scene), triangles(before));
+  assert.deepEqual(result.scene.meshes[2], before.meshes[2]);
+  assert.ok(scene.materials.find((m) => m.id === key).baseColorPng);
+  await assert.rejects(proposeStudio(saved, patch, grant), /stale/);
+  await assert.rejects(proposeStudio(studio, patch, { ...grant, localParts: [] }), /local/);
+  for (const bad of [
+    make([]),
+    make(["post"]),
+    make(["orb", "orb"]),
+    make(["orb"], studio.materials.lamp),
+    { ...patch, materials: { lamp: value } },
+    { ...patch, parts: [["orb", "clay", studio.parts[1][2], "axis"]] },
+  ]) {
+    await assert.rejects(proposeStudio(studio, bad, { ...grant, materials: ["lamp"] }));
+  }
+});
+
+test("local finishes handle collisions and fail closed at the existing material budget", async () => {
+  const base = structuredClone(studio);
+  base.materials["local.orb"] = base.materials.clay;
+  const permissions = { parts: ["orb"], materials: [], localParts: ["orb"] };
+  const patch = {
+    parts: [],
+    materials: {},
+    localMaterials: { lamp: { parts: ["orb"], value: ["#121212", 0, 0.75] } },
+  };
+  const result = await proposeStudio(base, patch, { source: await fingerprint(base), ...permissions });
+  assert.equal(result.source.parts[1][1], "local.orb.2");
+  assert.deepEqual(result.source.materials["local.orb"], base.materials.clay);
+  for (let i = 3; i < 64; i++) base.materials["other" + i] = ["#abcdef", 0, 0.9];
+  await assert.rejects(
+    proposeStudio(base, patch, { source: await fingerprint(base), ...permissions }),
+    /material/i,
+  );
 });

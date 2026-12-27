@@ -32,6 +32,9 @@ export type Capture = { ok: false } | {
 export interface Viewport {
   replace(scene: Scene, revision: string, pose: Pose, options?: { preserve?: boolean }): Promise<boolean>;
   show(pose?: Pose, patch?: Partial<ViewState>): boolean;
+  filmFrame(frame: import("../dist/index.js").FilmFrame, width: number, height: number): HTMLCanvasElement;
+  inspectFrames(frames: readonly import("../dist/index.js").FilmFrame[], ids: readonly string[],
+    view?: { yaw?: number; pitch?: number; zoom?: number; wireframe?: boolean }): HTMLCanvasElement[];
   surfaceHit(u: number, v: number): { id: string; point: [number,number,number]; unitsPerPixel: number } | null;
   pick(u: number, v: number): string | null;
   pan(dx: number, dy: number): boolean;
@@ -46,12 +49,13 @@ export interface Viewport {
 }
 /** Pass the host's Three.js namespace. No Three.js import or renderer initialization on module load. */
 export function createViewport(
-  three: { WebGLRenderer: Function; OrthographicCamera: Function; Mesh: Function },
+  three: { WebGLRenderer: Function; OrthographicCamera: Function; PerspectiveCamera: Function; Mesh: Function },
   canvas: HTMLCanvasElement,
   options?: { onStatus?: (status: { error?: string; revision?: string; restored?: boolean }) => void },
 ): Viewport;
 export function sampleMotion(scene: Scene, clip: Clip, sample: (ms: number) => Pose, divisions?: number): {
   samples: number;
+  featured: null | { id: string; axis: "x" | "y" | "z"; travel: number; low: number; high: number };
   peak: null | { id: string; axis: "x" | "y" | "z"; travel: number; low: number; high: number };
 };
 export function compareMotion(a: Capture, b: Capture): { valid: true; changes: number } | { valid: false; reason: string };

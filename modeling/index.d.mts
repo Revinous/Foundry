@@ -6,13 +6,14 @@ export interface StudioReview {
   receipt:string; score:number; findings:string; binding:string;
   checks: Partial<Record<(typeof criteria)[number], {status:"pass"|"fail"|"unknown"; evidence:string}>>;
 }
-export interface Study { run:string; source:string; scene:string; glb:string; binding:string; review:StudioReview; edit:string|null }
+export interface Evidence { imageSha256:string; glbSha256:string; renderer:string|null }
+export interface Study { evidence:Evidence; run:string; source:string; scene:string; glb:string; binding:string; review:StudioReview; edit:string|null }
 type Inspection = Awaited<ReturnType<typeof inspectStudio>>;
 type Scope=Omit<Approval,"source">;
-type Context={brief:string;images:Uint8Array;inspection:Inspection;signal?:AbortSignal};
+type Context={evidence:Evidence;brief:string;images:Uint8Array;inspection:Inspection;signal?:AbortSignal};
 export function refineStudio(options:{
   brief:string;directory:string;operation:string;source:unknown;minimum?:80|85;signal?:AbortSignal;scope:Scope;
-  render(input:{bytes:Uint8Array;inspection:Inspection;signal?:AbortSignal}):Promise<Uint8Array>;
+  render: {identity?:string;(input:{bytes:Uint8Array;inspection:Inspection;signal?:AbortSignal}):Promise<Uint8Array>};
   review(input:Context&{binding:string}):Promise<StudioReview>;
   admit(history:Study[]):Promise<boolean>;
   propose(input:Context&{id:string;source:unknown;scope:Scope;feedback:Study[];instructions:string}):Promise<{patch:unknown;receipt:string}>;

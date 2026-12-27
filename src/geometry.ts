@@ -1,5 +1,11 @@
+import { project, type Shrinkwrap } from "./geometry-project.js";
+export type { Shrinkwrap } from "./geometry-project.js";
+import { patch, solidify, type Patch, type Solidify } from "./geometry-sheet.js";
+export type { Patch, Solidify } from "./geometry-sheet.js";
+import { deformLattice, type Lattice } from "./geometry-lattice.js";
+export type { Lattice } from "./geometry-lattice.js";
 import { retopologize, type TopologyEdit } from "./topology.js";
-export type {TopologyEdit} from "./topology.js";
+export type { TopologyEdit } from "./topology.js";
 import { sculpt, type Sculpt } from "./geometry-sculpt.js";
 export { inspectTopology, type Sculpt } from "./geometry-sculpt.js";
 import type { Mesh, Scene, Vec3 } from "./types.js";
@@ -25,6 +31,9 @@ export { bezierPoint, type Profile, type Bezier, type SectionShape } from "./geo
 export type { Primitive, BooleanShape } from "./geometry-boolean.js";
 export type GeometryBudget = Partial<Budget>;
 export type Modifier =
+  | Shrinkwrap
+  | Solidify
+  | Lattice
   | TopologyEdit
   | Sculpt
   | { kind: "subdivide"; levels: number; scheme: "linear" | "loop" }
@@ -33,7 +42,7 @@ export type Modifier =
 export type Geometry = {
   id: string;
   name?: string;
-  shape: SectionShape | BooleanShape;
+  shape: SectionShape | BooleanShape | Patch;
   modifiers?: readonly Modifier[];
   shading?: "flat" | "smooth";
 };
@@ -101,8 +110,20 @@ function modify(s: Surface, modifiers: readonly Modifier[], limits: Budget): Sur
   check(Array.isArray(modifiers), "modifiers", "expected list");
 
   for (const op of modifiers as readonly Modifier[]) {
-    if(op.kind==="repair"||op.kind==="remesh"||op.kind==="simplify"||op.kind==="relax"){
-      retopologize(s,op,limits);
+    if (op.kind === "shrinkwrap") {
+      s.points = project(s.points, s.indices, op, limits);
+      continue;
+    }
+    if (op.kind === "solidify") {
+      s = solidify(s, op, limits);
+      continue;
+    }
+    if (op.kind === "lattice") {
+      deformLattice(s, op, limits);
+      continue;
+    }
+    if (op.kind === "repair" || op.kind === "remesh" || op.kind === "simplify" || op.kind === "relax") {
+      retopologize(s, op, limits);
       continue;
     }
     if (op.kind === "sculpt" || op.kind === "refine") {
@@ -156,7 +177,9 @@ function finish(s: Surface, id: string, name: string | undefined, shading: strin
     positions: number[] = [],
     uv: number[] = [],
     flat: number[] = [];
-  const directed = new Set<string>();
+  // Sort by undirected edge then orientation, without allocating strings per corner.
+  const edges = new Float64Array(closed ? s.indices.length : 0);
+  let cursor = 0;
   for (let i = 0; i < s.indices.length; i += 3) {
     const a = s.indices[i]!,
       b = s.indices[i + 1]!,
@@ -169,9 +192,8 @@ function finish(s: Surface, id: string, name: string | undefined, shading: strin
       [c, a],
     ] as const) {
       if (closed) {
-        const key = u + ":" + v;
-        check(!directed.has(key), "geometry", "non-manifold or inconsistent winding");
-        directed.add(key);
+        const key = Math.min(u, v) * points.length + Math.max(u, v);
+        edges[cursor++] = key * 2 + Number(u > v);
       }
       if (shading === "flat") {
         indices.push(indices.length);
@@ -181,18 +203,34 @@ function finish(s: Surface, id: string, name: string | undefined, shading: strin
       } else normals[u] = add(normals[u]!, n);
     }
   }
-  if (closed)
-    for (const key of directed) {
-      const [a, b] = key.split(":");
-      check(directed.has(b + ":" + a), "geometry", "open boundary");
+  if (closed) {
+    edges.sort();
+    for (let i = 0; i < edges.length; i += 2) {
+      const k = edges[i]!;
+      check(
+        k !== edges[i + 1] && edges[i + 1] !== edges[i + 2],
+        "geometry",
+        "non-manifold or inconsistent winding",
+      );
+      check(k % 2 === 0 && edges[i + 1] === k + 1, "geometry", "open boundary");
     }
+  }
   const identity = { id, ...(name === undefined ? {} : { name }) };
   if (shading === "flat") return { ...identity, indices, positions, normals: flat, ...(s.uv ? { uv } : {}) };
+  const xyz = new Array<number>(3 * points.length),
+    directions = new Array<number>(xyz.length);
+  for (let i = 0; i < points.length; i++) {
+    const dir = s.authored?.[i] ?? unit(normals[i]!);
+    for (let j = 0; j < 3; j++) {
+      xyz[i * 3 + j] = points[i]![j]!;
+      directions[i * 3 + j] = dir[j]!;
+    }
+  }
   return {
     ...identity,
     indices: s.indices,
-    positions: points.flat(),
-    normals: normals.flatMap((n, i) => s.authored?.[i] ?? unit(n)),
+    positions: xyz,
+    normals: directions,
     ...(s.uv ? { uv: s.uv } : {}),
   };
 }
@@ -203,19 +241,55 @@ export function buildGeometry(recipe: Geometry, options: GeometryBudget = {}): M
   check(recipe.name === undefined || typeof recipe.name === "string", "geometry.name", "invalid name");
   const limits = budget(options);
   const s =
-    recipe.shape.kind === "boolean" ? booleanSurface(recipe.shape, limits) : sections(recipe.shape, limits);
+    recipe.shape.kind === "patch"
+      ? patch(recipe.shape, limits)
+      : recipe.shape.kind === "boolean"
+        ? booleanSurface(recipe.shape, limits)
+        : sections(recipe.shape, limits);
   const { modifiers = [], shading = "smooth" } = recipe;
   return finish(modify(s, modifiers, limits), recipe.id, recipe.name, shading, true);
 }
 
-export function recalculateNormals(mesh:Mesh):Mesh {
-  validateScene({ version: 1, units:"m", up:"Y", nodes:[], materials:[], clips:[], meshes:[mesh] });
-  const points:Vec3[]=[];
-  for(let i=0;i<mesh.positions.length;i+=3)points.push([mesh.positions[i]!,mesh.positions[i+1]!,mesh.positions[i+2]!]);
-  return finish({points,indices:mesh.indices.slice(),...(mesh.uv?{uv:mesh.uv.slice()}:{})},mesh.id,mesh.name,"smooth",false);
+export function recalculateNormals(mesh: Mesh): Mesh {
+  validateScene({ version: 1, units: "m", up: "Y", nodes: [], materials: [], clips: [], meshes: [mesh] });
+  // Sum area-weighted face normals directly in the flat buffers.
+  const positions = mesh.positions.map(Math.fround),
+    indices = mesh.indices.slice();
+  const normals = new Array<number>(positions.length).fill(0);
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i]! * 3,
+      b = indices[i + 1]! * 3,
+      c = indices[i + 2]! * 3;
+    const u = positions[b]! - positions[a]!,
+      v = positions[b + 1]! - positions[a + 1]!,
+      w = positions[b + 2]! - positions[a + 2]!;
+    const x = positions[c]! - positions[a]!,
+      y = positions[c + 1]! - positions[a + 1]!,
+      z = positions[c + 2]! - positions[a + 2]!;
+    const nx = v * z - w * y,
+      ny = w * x - u * z,
+      nz = u * y - v * x;
+    check(nx !== 0 || ny !== 0 || nz !== 0, "geometry", "zero or invalid direction");
+    for (const k of [a, b, c]) {
+      normals[k]! += nx;
+      normals[k + 1]! += ny;
+      normals[k + 2]! += nz;
+    }
+  }
+  for (let i = 0; i < normals.length; i += 3) {
+    const [x, y, z] = unit([normals[i]!, normals[i + 1]!, normals[i + 2]!]);
+    normals[i] = x;
+    normals[i + 1] = y;
+    normals[i + 2] = z;
+  }
+  return { ...mesh, positions, indices, normals, ...(mesh.uv ? { uv: mesh.uv.slice() } : {}) };
 }
 
-export function modifyGeometry(mesh: Mesh, modifiers: readonly Modifier[], options: GeometryBudget = {}): Mesh {
+export function modifyGeometry(
+  mesh: Mesh,
+  modifiers: readonly Modifier[],
+  options: GeometryBudget = {},
+): Mesh {
   validateScene({ version: 1, units: "m", up: "Y", nodes: [], materials: [], clips: [], meshes: [mesh] });
   const limits = budget(options);
   reserve(mesh.indices.length / 3, limits.triangles);

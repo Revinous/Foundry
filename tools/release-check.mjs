@@ -1,5 +1,6 @@
 // Run from the repository root with npm run release:check. No publish command.
 import assert from "node:assert/strict";
+import { releaseScope } from "./qualification.mjs";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, lstatSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -38,6 +39,7 @@ for (const file of files) {
 for (const [file, expected] of Object.entries(notices))
   assert.equal(sha(text(file).replaceAll("\r\n", "\n").trim()), expected, "License changed: " + file);
 const evidence = {
+  autonomousCapabilities: await releaseScope(),
   commit: git("rev-parse", "HEAD"), tree: git("rev-parse", "HEAD^{tree}"), source: hashes,
   package: pkg.name, version: pkg.version, license: pkg.license, runtimeDependencies: [],
   tools: { node: process.version, npm: npm(["--version"]), tsc: node(["node_modules/typescript/bin/tsc", "-v"]),

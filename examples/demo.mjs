@@ -1,3 +1,7 @@
+import { directFilm } from "./film.mjs";
+import { editStage } from "./stage.mjs";
+import { openAssembly, openProduction } from "./dist/index.js";
+import { latticeEditor } from "./lattice.mjs";
 import { sculptTools, isStroke } from "./sculpt.mjs";
 import { mochiDesign } from "./mochi.mjs";
 import {compileStudio} from "./dist/studio.js";
@@ -409,6 +413,8 @@ async function load(next, title, key, edit = false, authoredId) {
   $("#restore").disabled = $("#code").disabled = false;
   $("#alert").hidden = true;
   $("#export").disabled = false;
+  $("#film-open").disabled = false;
+  $("#stage-open").disabled = false;
   $("#status").textContent = "Revision";
   $("code").textContent = hash.slice(0, 12);
   for (const key of ["light", "exposure"]) $("#" + key).value = view.state[key];
@@ -540,9 +546,11 @@ $("#shape").onclick = () => {
   const node = parts.find((n) => n.id === view.state.selected);
   const mesh = original.meshes.find((m) => m.id === node.meshId);
   const dialog = $("#shape-editor");
+  const cage = latticeEditor(mesh);
   const radians = Math.PI / 180;
   function fill(stack) {
     const get = (kind) => stack.find((op) => op.kind === kind);
+    cage.fill(get("lattice"));
     $("#subdivision").value = get("subdivide")?.scheme ?? "none";
     $("#taper").value = get("taper")?.factor ?? 1;
     const top=stack.find(o=>["repair","simplify","relax","remesh"].includes(o.kind));
@@ -573,6 +581,8 @@ $("#shape").onclick = () => {
         if(kind)stack.push({kind,...(kind==="simplify"?{triangles:target}:kind==="remesh"?{maxEdge:target}:kind==="relax"?{iterations:2,strength:.24}:{})});
         const scheme = $("#subdivision").value;
         if (scheme !== "none") stack.push({ kind: "subdivide", scheme, levels: 1 });
+        const lattice = cage.value();
+        if (lattice) stack.push(lattice);
         const factor = +$("#taper").value;
         if (factor !== 1) stack.push({ kind: "taper", factor });
         for (const kind of ["bend", "twist"]) {
@@ -639,14 +649,50 @@ $("#still").onclick=()=>transaction(async()=>{
   a.click();
 });
 $("#open").onclick = () => $("#file").click();
+const edits = new Map();
+let placements;
+async function stageEditor(saved = placements?.base === digest ? placements.stage : undefined) {
+  playback(false);
+  await editStage(T, scene, saved, stage => {placements = {base:digest, stage};},
+    stage => transaction(async () => {
+      if (await load(stage.scene(), "Stage", null)) {
+        placements = {base:digest,stage};
+        await filmEditor();
+      }
+    }));
+}
+$("#stage-open").onclick = () => transaction(() => stageEditor());
+async function filmEditor(cut) {
+  playback(false);
+  const revision = digest;
+  await directFilm(T, scene, cut ?? edits.get(revision), clip?.id ?? null,
+    value => edits.set(revision, value));
+}
+$("#film-open").onclick = () => transaction(() => filmEditor());
+$("#f-open").onclick = () => { $("#film").close(); $("#file").click(); };
 $("#file").onchange = (e) => {
   const file = e.target.files[0];
   e.target.value = "";
   if (file)
     transaction(async () => {
-      const next = file.name.toLowerCase().endsWith(".json")
-        ? await file.text().then(text=>{const doc=JSON.parse(text);return Array.isArray(doc.parts)?compileStudio(doc):parseScene(text)})
-        : importGLB(new Uint8Array(await file.arrayBuffer())).scene;
+      let next, cut;
+      if (file.name.toLowerCase().endsWith(".json")) {
+        const text = await file.text(), doc = JSON.parse(text);
+        if (doc.format === "foundry-assembly-1") {
+          const stage = await openAssembly(text);
+          if (await load(stage.scene(), file.name, null)) await stageEditor(stage);
+          return;
+        }
+        if (doc.cut && doc.scene) {
+          const saved = await openProduction(text);
+          next = saved.production.scene();
+          cut = saved.cut;
+        } else next = Array.isArray(doc.parts) ? compileStudio(doc) : parseScene(text);
+      } else next = importGLB(new Uint8Array(await file.arrayBuffer())).scene;
+      if (cut) {
+        if (await load(next, file.name, null)) await filmEditor(cut);
+        return;
+      }
       await load(next, file.name, null);
     });
 };

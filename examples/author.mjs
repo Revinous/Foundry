@@ -6,7 +6,9 @@ const keyText = (driver) =>
   driver === "event" ? "0, 0\n900, 0.22" : "0, 0\n1000, 0.22\n3000, -0.22\n4000, 0";
 const hint = () =>
   ($("keyhint").textContent =
-    ($("driver").value === "event"
+    ($("kind").value === "rotor"
+      ? "Use Timeline. Start at 0 radians, then move in one direction to a whole turn (±6.283185307179586) or multiple. Set limits to cover that range."
+      : $("driver").value === "event"
       ? "Start at zero and end away from zero. Select a moving part to travel, then clear to return."
       : "Start and end at zero. Press Play to preview.") +
     " Pivot edits affect every clip on this component.");
@@ -49,6 +51,21 @@ export function editMotion({ scene, clip, digest, selected, commit, undo }) {
   }
   binding.onchange = fill;
   target.onchange = pivot;
+  const rotorKeys = "0, 0\n4000, " + 2 * Math.PI;
+  $("kind").onchange = () => {
+    if (!binding.value && $("kind").value === "rotor" && ["event", "timeline"].some(d => $("keys").value === keyText(d))) {
+      $("driver").value = "timeline";
+      $("min").value = 0;
+      $("max").value = 2 * Math.PI;
+      $("ease").value = "linear";
+      $("keys").value = rotorKeys;
+    } else if (!binding.value && $("kind").value !== "rotor" && $("keys").value === rotorKeys) {
+      $("keys").value = keyText($("driver").value);
+      $("min").value = -0.3;
+      $("max").value = 0.3;
+    }
+    hint();
+  };
   $("driver").onchange = () => {
     if (["event", "timeline"].some((d) => $("keys").value === keyText(d)))
       $("keys").value = keyText($("driver").value);

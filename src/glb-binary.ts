@@ -74,9 +74,10 @@ export function unpack(bytes: Uint8Array) {
 }
 
 function bounds(values: readonly number[], width: number) {
-  const min = values.slice(0, width),
+  const min = values.slice(0, width).map(Math.fround),
     max = min.slice();
   values.forEach((x, i) => {
+    x = Math.fround(x);
     const k = i % width;
     min[k] = Math.min(x, min[k]!);
     max[k] = Math.max(x, max[k]!);
@@ -127,7 +128,7 @@ export class Writer {
         componentType: index ? 5125 : 5126,
         count: values.length / width,
         type: ["", "SCALAR", "VEC2", "VEC3", "VEC4"][width],
-        ...(kind === "time" || kind === "position" ? bounds(values.map(Math.fround), width) : {}),
+        ...(kind === "time" || kind === "position" ? bounds(values, width) : {}),
       }) - 1
     );
   }

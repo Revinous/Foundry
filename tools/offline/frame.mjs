@@ -25,18 +25,26 @@ export async function frame(scene, revision, options = {}) {
   const bounds = new Box3();
   const materials = new Map(source.materials.map(m => [m.id, m]));
   const meshes = new Map(source.meshes.map(m => [m.id, m]));
+  const deformed = new Map(pose.meshSamples?.map(s => [s.meshId, s.positions]));
   const parts = [];
   for (const [i, node] of source.nodes.entries()) {
     if (!node.meshId) continue;
     const { positions, indices, normals, uv } = meshes.get(node.meshId);
-    const { baseColor, metallic, roughness, baseColorPng } = materials.get(node.materialId);
+    const { baseColor, metallic, roughness, baseColorPng, clearcoat = 0, clearcoatRoughness = 0,
+      anisotropy = 0, transmission = 0, emission: radiance, emissionStrength = 1 } = materials.get(node.materialId);
     // Match the viewport's initial Float32 local boxes. Never reframe between poses.
     const box = new Box3().setFromArray(Float32Array.from(positions));
     bounds.union(box.applyMatrix4(new Matrix4().fromArray(initial.nodes[i].worldMatrix)));
+    if (pose.nodes[i].hidden) {
+      glows.delete(node.id);
+      continue;
+    }
     const matrix = pose.nodes[i].worldMatrix;
     if (!new Matrix4().fromArray(matrix).determinant()) throw Error("Singular pose");
-    parts.push({ positions, indices, normals, uv, matrix, baseColor, metallic, roughness,
-      baseColorPng, emission: glows.get(node.id) ?? [0, 0, 0] });
+    parts.push({ positions: deformed.get(node.meshId) ?? positions, indices,
+      normals: deformed.has(node.meshId) ? undefined : normals, uv, matrix, baseColor, metallic, roughness,
+      baseColorPng, clearcoat, clearcoatRoughness, anisotropy, transmission,
+      emission: glows.get(node.id) ?? radiance?.map(x => x * emissionStrength) ?? [0, 0, 0] });
     glows.delete(node.id);
   }
   if (glows.size) throw Error("Unknown emission target");

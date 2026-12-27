@@ -11,6 +11,36 @@ Run `npm ci --ignore-scripts` and `npm run demo` in a checkout. Select **Iris**.
 3. Return to Shape, choose **Reset values** and apply to clear the Shape settings. This keeps any subsequent sculpt strokes. **Reset model** resets the entire example. Edits in each gallery tab last until reload.
 4. **Save GLB** preserves the resulting geometry, bindings and supported motion. Keep the design JSON and any modifier stacks separately for procedural editing. Importing a GLB starts from its baked mesh.
 
+## Lattice editing
+
+Open **Shape → Shape with a lattice** on an individual part. Pick a depth and one of the nine points. A diamond indicates an edited point. Enter offsets in millimetres. For a first edit, move the upper front corner sideways by about a tenth of the part's width. Try **Linear** subdivision if the mesh has too few vertices to show a smooth curve.
+
+**Apply shape** evaluates all three layers of the cage together. It also checks for unsafe deformations. A rejected edit leaves the last valid revision on screen. **Reset point** clears the selected offset. **Reset values** clears the whole Shape form, preserving the sculpt strokes. The **Code** tab includes the cage in the replayable stack.
+
+The geometry API uses metres and the [Studio recipe](STUDIO.md#rest-space-deformation-cages) uses millimetres. The interactive editor builds a cage for one mesh at a time. In code the same cage can span several parts with a common rest frame.
+
+## Curved panels and wall thickness
+
+The [Vesper example](../examples/vesper.mjs) shapes four independently animated wing panels. A 4 × 4 control net defines each bicubic surface. The same parameter coordinates place the edging, wires and stones on the curved surface. Changing the camber keeps these details attached.
+
+```js
+import { buildGeometry, modifyGeometry } from "@revinous/foundry/geometry";
+const steps = [0, 1, 2, 3];
+const rows = steps.map(y => steps.map(x =>
+  [x * .01, y * .008, x === 1 || x === 2 ? y * .003 : 0]
+));
+const foil = buildGeometry({
+  id: "foil", shape: { kind: "patch", rows, segments: [12, 16], thickness: .0004 }
+});
+const plate = modifyGeometry({
+  id: "plate", positions: [0,0,0, .1,0,0, .1,.1,0, 0,.1,0], indices: [0,1,2, 0,2,3]
+}, [{ kind: "solidify", thickness: .002, offset: 1 }]);
+```
+
+The patch interpolates the four corners. Interior points pull the surface, with curvature resolved by at least three intervals on each axis. Both examples use metres. Solidify offsets along averaged face normals. Set offset to 0 for symmetric thickness, 1 to keep the original back, or -1 to keep the original front. Open contours and holes get connecting walls. Both sides use the input UVs, and rims sample the adjacent edge. There is no separate rim UV chart.
+
+Use welded open sheets with consistent winding. The operation rejects duplicate positions, disconnected vertex fans, closed components and local folds. It cannot guarantee clearance between distant sections of a folded sheet or an exact offset at sharp corners. Inspect the result, especially around bends.
+
 ## A first mesh
 
 After building the checkout, run this as an ES module in its root.
@@ -39,11 +69,11 @@ Use a mesh ID in a node’s `meshId`. Give the node its material and transform a
 
 ## Surface operations
 
-A profile is one strictly convex ring of [x, z] pairs, counterclockwise in the two-dimensional profile plane. Omit the repeated closing point. Rims are capped. The sweep uses local cross-section coordinates.
+A profile is one counterclockwise ring of [x, z] pairs in the two-dimensional profile plane. Sweeps and lofts require strictly convex sections. Extrusions also accept simple concave profiles with no holes or collinear turns. The tessellator clips ears to preserve openings and checks the entire inset for channel collapse. Omit the repeated closing point. Rims are capped. The sweep uses local cross-section coordinates.
 
 | Shape | Inputs and behavior |
 | --- | --- |
-| extrude | `profile`, positive `height` and optional `bevel: { radius, segments }`. Both end rims are inset along the edge bisectors. A collapsed edge or overlapping rims fail. |
+| extrude | `profile`, positive `height` and optional `bevel: { radius, segments }`. Both end rims are inset along the edge bisectors. Keep the radius smaller than half the narrowest local feature. A collapsed edge or overlapping rims fail. |
 | loft | `sections: [{ y, profile }, ...]`. Supply increasing heights with matching point counts and corresponding corners. The engine connects points by index. |
 | sweep | `profile`, a cubic Bézier `curve` of four XYZ points, `reference` for the first cross-section axis, `segments` and optional positive `endScale`. The frame follows the tangent with minimum rotation. Avoid stationary and reversing tangents. `bezierPoint(curve, t)` evaluates the path at 0 through 1. |
 | boolean | `seed`, ordered `steps` and `resolution`. The engine combines signed fields on a lattice and triangulates the result with marching tetrahedra. |
@@ -106,8 +136,47 @@ console.log(inspectTopology(edited));
 - Edits recalculate vertex normals. Existing UVs stay attached, with interpolated UVs at split edges. Newly generated solids have no authored texture coordinates. Existing textured parts can use modifiers. Replacing them with a recipe that drops their UVs fails.
 - Construction checks finite output, triangle area after float32 conversion and directed edge pairing before optional flat shading. These checks cannot rule out global self-intersection, collisions, thin features or an artistically poor design.
 
+### Protect a region while sculpting
+
+Attach a `mask` to an individual sculpt stroke. The geometry API uses metres. This stroke protects the center of the brush and gradually increases its effect over the next 4 mm.
+
+```js
+const stroke = {
+  kind: "sculpt", brush: "inflate", strength: 0.1,
+  centers: [[0, 0, 0]], radius: 0.02,
+  mask: { centers: [[0, 0, 0]], radius: 0.006, feather: 0.004 }
+};
+const edited = modifyGeometry(clay, [stroke]);
+```
+
+The equivalent Studio brush row for a stack or Workshop `edit` uses millimetres.
+
+```json
+["brush", "inflate", [[0, 0, 0]], 20, 0.1, {"centers": [[0, 0, 0]], "radius": 6, "feather": 4}]
+```
+
+- Provide one or more centers and a positive radius. Vertices inside any sphere stay put. Optional nonnegative `feather` controls the transition outside the protected area and defaults to zero. Set `invert` to true to restrict editing to this region instead. Overlapping spheres use the strongest protection once. Mirroring a brush leaves the mask in place so you can protect only one side.
+- Masks evaluate incoming rest positions at each stroke, including newly refined vertices. They protect positions from displacement. They do not prevent subdivision or changes to adjacent face normals. Keep a little clearance near a strict boundary to account for float32 rounding. Exact positional seams share displacement and retain their separate UVs.
+- Each mask center adds one sampling charge per vertex. Masks that prevent all movement trigger the usual no-op error. Keep the recipe to adjust or remove the mask later. GLB carries the evaluated geometry.
+
 ## Host integration
 
 Use [geometryAdapter](MODELING.md) for source retention, exact target checks, stale-revision protection and replay. The direct functions are synchronous. Use approved, bounded inputs in a worker for expensive operations. The browser editor works on local data.
 
 Optional `{ triangles, samples }` limits default to 250,000 triangles and 4,000,000 sample operations. The triangle budget spans all meshes in a design. Sampling limits apply to each Boolean grid including operand count and to deformation vertex visits per mesh. These are allocation and work guards. They do not bound total process memory or guarantee completion time. The engine rejects an oversized request without silently lowering quality.
+
+### Fit a panel to another mesh
+
+Use the directional Shrinkwrap modifier to seat a badge, inlay or armor plate on a curved host. Both meshes must be in the same local coordinate system. Keep the inputs and ordered operations for later adjustments.
+
+```js
+import { modifyGeometry } from "@revinous/foundry/geometry";
+
+const badge = modifyGeometry(openPanel, [
+  { kind: "subdivide", levels: 3, scheme: "linear" },
+  { kind: "shrinkwrap", target: shell, direction: [0, 0, -1], distance: 0.05, offset: 0.0005 },
+  { kind: "solidify", thickness: 0.0004, offset: 1 }
+]);
+```
+
+Each vertex takes the first forward hit within the distance in metres on either face of the target. Positive clearance lifts against the ray. Negative clearance embeds. Increase the subdivision before projecting if chords cut through a curved host. The projection preserves UVs and topology and regenerates normals. The ray grid, target triangles and intersection candidates count toward the geometry budget. Any missed vertex, edge-on panel face or exhausted budget rejects the edit. Holes between rays, collisions and self-intersections still need inspection.

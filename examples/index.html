@@ -8,6 +8,8 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./film.css" />
+    <link rel="stylesheet" href="./stage.css" />
     <script type="module" src="./demo.mjs"></script>
   </head>
   <body>
@@ -25,7 +27,8 @@
         <button data-model="mochi"><svg viewBox="0 0 24 24"><path d="M8 11C2 0 9-2 11 10h2C15-2 22 0 16 11a7 5 0 1 1-8 0M9 15h.1m6 0h.1"/></svg>Mochi</button>
         <button data-model="balance" id="sample"><svg viewBox="0 0 24 24"><path d="M3 10l18-5M12 8v12m-6 0h12"/><circle cx="6" cy="12" r="3"/></svg>Balance</button>
       </nav>
-      <button id="open">Open GLB</button>
+      <button id="stage-open" disabled title="Arrange reusable models">Stage</button>
+      <button id="open" title="Open GLB, scene, stage or film project">Open</button>
       <button id="export" class="accent" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save GLB</button>
       <input hidden type="file" id="file" accept=".glb,.json" />
     </header>
@@ -49,6 +52,22 @@
           <label>Bend<input type="number" id="bend" step="any" required /></label>
           <label>Twist<input type="number" id="twist" step="any" required /></label>
         </div>
+        <details id="cage">
+          <summary>Shape with a lattice <span id="cage-count"></span></summary>
+          <p>Choose a depth, then move a control point. Nearby vertices follow smoothly. Offsets use local axes in millimetres.</p>
+          <label>Depth
+            <select id="cage-plane"><option value="2">Front</option><option value="1">Middle</option><option value="0">Back</option></select>
+          </label>
+          <div class="cage-layout">
+            <div id="cage-grid" role="group" aria-label="Lattice points"></div>
+            <div class="cage-controls">
+              <label>X<input type="number" id="cage-x" step="any" required /></label>
+              <label>Y<input type="number" id="cage-y" step="any" required /></label>
+              <label>Z<input type="number" id="cage-z" step="any" required /></label>
+            </div>
+          </div>
+          <div class="row"><small id="cage-label" aria-live="polite"></small><button type="button" id="cage-clear">Reset point</button></div>
+        </details>
         <p id="shape-problem" role="alert"></p>
         <div class="row"><button type="button" id="shape-defaults">Reset values</button>
           <button class="accent" id="apply-shape">Apply shape</button></div>
@@ -72,6 +91,7 @@
           <label
             >Joint<select id="kind">
               <option value="hinge">Hinge · radians</option>
+              <option value="rotor">Rotor · continuous radians</option>
               <option value="slider">Slider · metres</option>
             </select></label
           >
@@ -137,6 +157,7 @@
             </details>
           </div>
           <div class="stage-actions">
+              <button id="film-open" disabled title="Direct shots and export video">Film</button>
             <button id="restore" disabled title="Undo all changes to this model">Reset model</button>
             <button id="code" disabled><span aria-hidden="true">&lt;/&gt;</span> Code</button>
           </div>
@@ -215,5 +236,130 @@
           <a href="./licenses.txt" target="_blank" rel="noopener">Licenses</a></footer>
       </aside>
     </main>
+    <dialog id="film" aria-labelledby="film-name">
+      <div class="f-row f-top">
+        <strong id="film-name">Foundry <span>/ Film</span></strong>
+        <button id="f-open" title="Open a saved film project">Open film</button>
+        <button id="f-save">Save film</button>
+        <select id="f-res" aria-label="Video resolution">
+          <option value="640">360p</option><option value="1280" selected>720p</option><option value="1920">1080p</option>
+        </select>
+        <button id="f-export" class="accent">Export MP4</button>
+        <button id="f-close" aria-label="Close film editor">×</button>
+      </div>
+      <fieldset id="f-edit">
+        <div class="f-body">
+          <div class="f-player">
+            <canvas id="f-image" aria-label="Film preview"></canvas>
+            <div class="f-row f-transport">
+              <button id="f-back" aria-label="Previous frame">‹</button>
+              <button id="f-play">Play</button>
+              <button id="f-next" aria-label="Next frame">›</button>
+              <output id="f-time" for="f-seek"></output>
+              <div class="f-repeat" role="group" aria-label="Review range">
+                <button id="f-a" title="Set first loop frame here" aria-label="Set loop start">In</button>
+                <button id="f-loop" aria-pressed="false" title="Repeat the marked range during playback">Loop</button>
+                <button id="f-b" title="Set last loop frame here" aria-label="Set loop end">Out</button>
+              </div>
+              <select id="f-fps" aria-label="Playback rate">
+                <option value="24">24 fps</option><option value="25">25 fps</option><option value="30">30 fps</option><option value="60">60 fps</option>
+              </select>
+            </div>
+            <div class="f-tracks">
+              <input id="f-seek" aria-label="Film frame" type="range" min="0" step="1" value="0" />
+              <div id="f-shots" aria-label="Shots"></div>
+              <div id="f-keys" aria-label="Camera keys"></div>
+            </div>
+            <div class="f-row">
+              <button id="f-add">+ Duplicate shot</button>
+              <button id="f-earlier" aria-label="Move shot earlier">←</button>
+              <button id="f-later" aria-label="Move shot later">→</button>
+              <button id="f-delete">Delete shot</button>
+              <button id="f-undo">Undo</button>
+            </div>
+          </div>
+          <div class="f-side">
+            <h3 id="f-current">Shot</h3>
+            <div class="f-mode" role="group" aria-label="Shot controls">
+              <button id="f-camera-tab" aria-pressed="true" aria-controls="f-camera-panel">Camera</button>
+              <button id="f-look-tab" aria-pressed="false" aria-controls="f-look-panel">Lighting &amp; lens</button>
+            </div>
+            <section id="f-camera-panel">
+            <div class="f-pair">
+              <label>Source<select id="f-clip"></select></label>
+              <label>Frames<input type="number" min="1" id="f-frames" /></label>
+              <label>In · ms<input type="number" min="0" id="f-in" /></label>
+              <label>Out · ms<input type="number" min="0" id="f-out" /></label>
+            </div>
+            <h3>Camera <small id="f-marker"></small></h3>
+            <div class="f-pair">
+              <label>Orbit · °<input type="number" id="f-yaw" step="1" /></label>
+              <label>Tilt · °<input type="number" id="f-pitch" step="1" min="-89.9" max="89.9" /></label>
+              <label>Lens · mm<input type="number" min="1" id="f-lens" /></label>
+              <label>Distance · r<input type="number" step=".1" min=".01" id="f-distance" /></label>
+            </div>
+            <div class="f-aim">
+              <label>Aim X<input type="number" id="f-x" step=".05" /></label>
+              <label>Y<input type="number" id="f-y" step=".05" /></label>
+              <label>Z<input type="number" id="f-z" step=".05" /></label>
+            </div>
+            <label>To next key<select id="f-ease"><option value="smooth">Ease in / out</option><option value="linear">Linear</option><option value="hold">Hold</option></select></label>
+            <div class="f-row"><button id="f-key">Add key</button><button id="f-remove">Remove key</button></div>
+            <p>Camera edits set a key here. Distance and aim use the model radius.</p>
+            </section>
+            <section id="f-look-panel" hidden>
+              <h3>Cinematic <small id="f-look-state"></small></h3>
+              <div class="f-pair" id="f-light-fields"></div>
+              <h3>Lens &amp; finish</h3>
+              <div class="f-pair" id="f-optics-fields"></div>
+              <div class="f-row">
+                <button id="f-look-reset">Reset shot</button>
+                <button id="f-look-remove">Remove key</button>
+              </div>
+              <p>Changing a value adds a key here. Focus offset and aperture use the model radius. A positive offset focuses farther away.</p>
+            </section>
+          </div>
+        </div>
+      </fieldset>
+      <div class="f-row f-bottom">
+        <span id="f-note" role="status"></span>
+        <progress id="f-progress" hidden></progress>
+        <button id="f-cancel" hidden>Cancel export</button>
+      </div>
+    </dialog>
+    <dialog id="stage-editor" aria-labelledby="stage-title">
+      <div class="s-row">
+        <strong id="stage-title">Foundry <span>/ Stage</span></strong>
+        <button id="s-save">Save stage</button>
+        <button id="s-apply" class="accent">Direct film</button>
+        <button id="s-close" aria-label="Close stage editor">×</button>
+      </div>
+      <div class="s-body">
+        <div class="s-player">
+          <canvas id="s-picture" aria-label="Stage preview"></canvas>
+          <label>Preview time <input id="s-time" type="range" min="0" step="1" value="0" /></label>
+        </div>
+        <fieldset id="s-properties">
+          <label>Instance<select id="s-actor"></select></label>
+          <div class="s-actions"><button id="s-duplicate">Duplicate</button><button id="s-delete">Remove</button></div>
+          <label>Animation<select id="s-clip"></select></label>
+          <div class="s-axes">
+            <label>Speed ×<input id="s-speed" type="number" step="0.1" min="0" /></label>
+            <label>Offset · ms<input id="s-phase" type="number" step="10" /></label>
+            <button id="s-clock" type="button">Reset timing</button>
+          </div>
+          <div class="s-axes">
+            <label>X · m<input id="s-x" type="number" step="any" /></label>
+            <label>Y · m<input id="s-y" type="number" step="any" /></label>
+            <label>Z · m<input id="s-z" type="number" step="any" /></label>
+          </div>
+          <label>Material<select id="s-material"></select></label>
+          <div class="s-actions"><input id="s-color" type="color" aria-label="Instance color" /><button id="s-reset">Inherit color</button></div>
+          <button id="s-add">Add model…</button>
+          <input hidden type="file" id="s-file" accept=".glb,.json" />
+        </fieldset>
+      </div>
+      <div id="s-status" role="status"></div>
+    </dialog>
   </body>
 </html>

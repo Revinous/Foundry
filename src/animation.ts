@@ -3,12 +3,15 @@ import type { Clip, Quat, Scene, Transform, Vec3 } from "./types.js";
 
 interface PosedNode {
   readonly id: string;
+  /** Includes inherited visibility. A hidden object still has a valid pose. */
+  readonly hidden?: true;
   readonly local: Transform;
   /** Column-major matrix, applied to column vectors. */
   readonly worldMatrix: readonly number[];
 }
 
 export interface Pose {
+  readonly meshSamples?: readonly { meshId:string; positions:readonly number[] }[];
   /** Effective clip time after wrapping or clamping. Zero for the rest pose. */
   readonly timeMs: number;
   /** Same order as the input scene, including when children precede their parents. */
@@ -22,7 +25,7 @@ function lerp(a: Vec3, b: Vec3, t: number): Vec3 {
   return [s * a[0] + t * b[0], s * a[1] + t * b[1], s * a[2] + t * b[2]];
 }
 
-function slerp(a: Quat, b: Quat, t: number): Quat {
+export function slerp(a: Quat, b: Quat, t: number): Quat {
   const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
   // Opposite quaternion signs represent the same rotation. Use the shorter arc.
   const sign = dot < 0 ? -1 : 1;
@@ -45,12 +48,13 @@ function slerp(a: Quat, b: Quat, t: number): Quat {
   return [x / norm, y / norm, z / norm, w / norm];
 }
 
-function curve<V extends Vec3 | Quat>(
+function curve<V extends readonly number[] | boolean>(
   source: readonly { timeMs: number; value: V }[],
   mode: Track["interpolation"],
   interpolate: (a: V, b: V, t: number) => V,
 ): (time: number) => V {
-  const keys = source.map(({ timeMs, value }) => ({ timeMs, value: [...value] as V }));
+  const copy = (value: V) => (Array.isArray(value) ? [...value] : value) as V;
+  const keys = source.map(({ timeMs, value }) => ({ timeMs, value: copy(value) }));
   return (time) => {
     // Upper bound search gives the new value at the exact instant of a step.
     let lo = 0;
@@ -63,10 +67,22 @@ function curve<V extends Vec3 | Quat>(
     const left = keys[Math.max(0, lo - 1)]!;
     const right = keys[lo];
     if (!lo || !right || mode === "step" || time === left.timeMs) {
-      return [...left.value] as V;
+      return copy(left.value);
     }
     return interpolate(left.value, right.value, (time - left.timeMs) / (right.timeMs - left.timeMs));
   };
+}
+
+/** Sample an already validated channel for stage clock boundaries using playback's interpolation. */
+export function trackCurve(track: Track) {
+  if (track.channel === "visibility") return curve(track.keys, "step", left => left);
+  if (track.channel === "rotation") return curve(track.keys, track.interpolation, slerp);
+  return curve(track.keys, track.interpolation, lerp);
+}
+
+export function meshCurve({timesMs,positions}:import("./types.js").MeshSamples) {
+  return curve(timesMs.map((timeMs, i) => ({ timeMs, value: positions[i]! })),
+    "linear", (a, b, t) => a.map((v, j) => v + (b[j]! - v) * t));
 }
 
 function copyTransform(t: Transform): Transform {
@@ -78,7 +94,7 @@ function copyTransform(t: Transform): Transform {
   };
 }
 
-function localMatrix(local: Transform): number[] {
+export function localMatrix(local: Transform): number[] {
   const [x, y, z, w] = local.rotation;
   const [sx, sy, sz] = local.scale;
   const [px, py, pz] = local.pivot;
@@ -96,7 +112,7 @@ function localMatrix(local: Transform): number[] {
   return m;
 }
 
-function multiply(parent: readonly number[], child: readonly number[]): number[] {
+export function multiply(parent: readonly number[], child: readonly number[]): number[] {
   const out = new Array<number>(16);
   for (let column = 0; column < 16; column += 4) {
     for (let row = 0; row < 4; row++) {
@@ -127,6 +143,7 @@ interface Binding {
   translation?: (time: number) => Vec3;
   rotation?: (time: number) => Quat;
   scale?: (time: number) => Vec3;
+  visible?: (time: number) => boolean;
 }
 
 /**
@@ -137,6 +154,7 @@ export function compileSampler(scene: Scene, clipId: string | null): (timeMs: nu
   const { nodes, clips } = validateScene(scene);
   const clip = clips.find((item) => item.id === clipId);
   if (clipId !== null && !clip) throw new RangeError("Unknown animation clip");
+  const deformations = clip?.meshSamples?.map(row => ({meshId:row.meshId, at:meshCurve(row)}));
   const duration = clip?.durationMs ?? 0;
   const loop = clip?.loop ?? false;
   const index = new Map(nodes.map((node, i) => [node.id, i]));
@@ -158,7 +176,9 @@ export function compileSampler(scene: Scene, clipId: string | null): (timeMs: nu
   }
   for (const track of clip?.tracks ?? []) {
     const binding = bindings[index.get(track.nodeId)!]!;
-    if (track.channel === "rotation") {
+    if (track.channel === "visibility") {
+      binding.visible = curve(track.keys, "step", left => left);
+    } else if (track.channel === "rotation") {
       binding.rotation = curve(track.keys, track.interpolation, slerp);
     } else {
       binding[track.channel] = curve(track.keys, track.interpolation, lerp);
@@ -178,9 +198,12 @@ export function compileSampler(scene: Scene, clipId: string | null): (timeMs: nu
       const matrix = localMatrix(local);
       const worldMatrix = b.parent === undefined ? matrix : multiply(result[b.parent]!.worldMatrix, matrix);
       if (!worldMatrix.every(Number.isFinite)) throw new RangeError("World matrix overflow");
-      result[i] = { id: b.id, local, worldMatrix };
+      const hidden = (b.parent !== undefined && result[b.parent]!.hidden) || b.visible?.(timeMs) === false;
+      result[i] = { id: b.id, local, worldMatrix, ...(hidden ? { hidden: true } : {}) };
     }
-    return { timeMs, nodes: result };
+    return { timeMs, nodes: result, ...(deformations ? {
+      meshSamples: deformations.map(({meshId, at}) => ({ meshId, positions: at(timeMs) })),
+    } : {}) };
   };
 }
 

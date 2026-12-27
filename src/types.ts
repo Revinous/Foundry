@@ -16,6 +16,11 @@ export interface Material {
   readonly baseColor: Vec3;
   readonly opacity?: number;
   readonly emission?: Vec3;
+  readonly emissionStrength?: number;
+  readonly clearcoat?: number;
+  readonly clearcoatRoughness?: number;
+  readonly anisotropy?: number;
+  readonly transmission?: number;
   readonly baseColorPng?: readonly number[];
   readonly metallic: number;
   readonly roughness: number;
@@ -46,12 +51,13 @@ interface Channel<C, V> {
   readonly keys: readonly { readonly timeMs: number; readonly value: V }[];
 }
 
-export type Track = Channel<"translation", Vec3> | Channel<"scale", Vec3> | Channel<"rotation", Quat>;
+export type Track = Channel<"translation", Vec3> | Channel<"scale", Vec3> | Channel<"rotation", Quat>
+  | (Channel<"visibility", boolean> & { readonly interpolation: "step" });
 
 export interface Joint {
   readonly id: string;
   readonly nodeId: string;
-  readonly kind: "hinge" | "slider";
+  readonly kind: "hinge" | "slider" | "rotor";
   /** Unit axis in the parent frame. Hinge angles in radians, slider offsets in metres. */
   readonly axis: Vec3;
   readonly min: number;
@@ -67,7 +73,14 @@ export interface Motion {
   readonly joints: readonly Joint[];
 }
 
+export interface MeshSamples {
+  readonly meshId: string;
+  readonly timesMs: readonly number[];
+  readonly positions: readonly (readonly number[])[];
+}
+
 export interface Clip {
+  readonly meshSamples?: readonly MeshSamples[];
   readonly motion?: Motion;
   readonly id: string;
   readonly name?: string;

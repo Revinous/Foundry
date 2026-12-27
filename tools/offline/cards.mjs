@@ -11,16 +11,16 @@ for (let y = 0; y < 16; y++) {
   }
 }
 const texture = [...PNG.sync.write(tile, { colorType: 2 })];
-for (const name of ["plain", "metal", "tilt", "texture"]) {
+for (const name of ["plain", "metal", "tilt", "texture", "glow", "rear"]) {
   const normal = name === "tilt" ? [.8, 0, .6] : [0, 0, 1];
   const scene = {
     version: 1, units: "m", up: "Y", clips: [],
     meshes: [{ id: "card", positions: [-1,-1,0, 1,-1,0, 1,1,0, -1,1,0],
       indices: [0,1,2,0,2,3], normals: Array(4).fill(normal).flat(), uv: [0,1,1,1,1,0,0,0] }],
     nodes: [{ id: "tile", meshId: "card", materialId: "ink", parentId: null,
-      transform: {translation: [0,0,0], rotation: [0,0,0,1], scale: [1,1,1], pivot: [0,0,0]} }],
+      transform: {translation: [0,0,0], rotation: name === "rear" ? [0,1,0,0] : [0,0,0,1], scale: [1,1,1], pivot: [0,0,0]} }],
     materials: [{ id: "ink", metallic: name === "metal" ? 1 : 0, roughness: .23,
-      baseColor: [.75, .75, .75], ...(name === "texture" ? { baseColorPng: texture } : {}) }],
+      baseColor: [.75, .75, .75], ...(name === "glow" ? {emission: [1,0,0], emissionStrength: 2} : {}), ...(name === "texture" ? { baseColorPng: texture } : {}) }],
   };
   await writeFile(name + ".glb", exportGLB(scene).bytes, { flag: "wx" });
 }

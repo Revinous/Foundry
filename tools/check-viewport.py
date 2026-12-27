@@ -24,7 +24,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as scratch:
     p.set_default_timeout(15000)
     p.goto(url)
     p.wait_for_selector('#copper[aria-pressed="true"]')
-    c = p.locator("canvas")
+    c = p.locator(".stage canvas")
     assert p.inner_text("#play") == "Play"
     pixels = lambda: c.evaluate("el=>el.toDataURL()")
     original = pixels()
@@ -140,6 +140,17 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as scratch:
     expect(p.locator("#shape-problem")).to_contain_text("positive")
     assert p.inner_text("footer code") == start
     p.fill("#taper", "1.35")
+    p.locator("#cage summary").click()
+    p.get_by_role("button", name="Top right", exact=True).click()
+    p.fill("#cage-x", "-50000")
+    p.click("#apply-shape")
+    expect(p.locator("#shape-problem")).to_contain_text("lattice")
+    assert p.inner_text("footer code") == start
+    p.fill("#cage-x", "0.1")
+    p.select_option("#cage-plane", "0")
+    expect(p.locator("#cage-x")).to_have_value("0")
+    p.fill("#cage-y", "0.1")
+    expect(p.locator("#cage-count")).to_have_text("2 moved")
     p.fill("#twist", "30")
     p.select_option("#subdivision", "loop")
     p.click("#apply-shape")
@@ -148,6 +159,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as scratch:
     assert changed != start
     p.click("#code")
     expect(p.locator("#snippet")).to_contain_text("modifyGeometry")
+    expect(p.locator("#snippet")).to_contain_text("lattice")
     p.click("#dismiss")
     with p.expect_download() as edited:
         p.click("#export")
@@ -159,7 +171,13 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as scratch:
     expect(p.locator("footer code")).to_have_text(changed)
     p.click("#shape")
     expect(p.locator("#subdivision")).to_have_value("loop")
+    expect(p.locator("#cage-x")).to_have_value("0.1")
+    p.select_option("#cage-plane", "0")
+    expect(p.locator("#cage-y")).to_have_value("0.1")
+    p.click("#cage-clear")
+    expect(p.locator("#cage-count")).to_have_text("1 moved")
     p.click("#shape-defaults")
+    expect(p.locator("#cage-count")).to_have_text("")
     p.click("#apply-shape")
     expect(p.locator("footer code")).to_have_text(start)
     p.set_input_files("#file", sculpture)

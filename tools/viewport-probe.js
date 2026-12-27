@@ -47,6 +47,25 @@ async ({ frames }) => {
       await viewport.replace(s, revision, at(0), { preserve: false }),
       "replace failed " + JSON.stringify(status),
     );
+    if (name === "balance") {
+      const original = checksum(), render = renderer.render;
+      let shadowMaps = 0;
+      renderer.render = function (...args) {
+        if (this.shadowMap.needsUpdate) shadowMaps++;
+        return render.apply(this, args);
+      };
+      try {
+        const still = (samples) => viewport.still({ width: 256, height: 256, samples }).toDataURL();
+        const quick = still(4);
+        assert(shadowMaps === 1, "quick inspection should use a single stable shadow");
+        assert(still(4) === quick, "inspection drift");
+        shadowMaps = 0;
+        assert(still(16) !== quick && shadowMaps === 17, "area-light accumulation or restoration missing");
+        assert(original === checksum(), "inspection changed the displayed frame");
+      } finally {
+        renderer.render = render;
+      }
+    }
     for (const clip of s.clips) {
       const at = compileSampler(s, clip.id);
       const { peak, samples } = sampleMotion(s, clip, at);
@@ -144,6 +163,8 @@ async ({ frames }) => {
   for (let i = 0; i < 100 && !status.at(-1).restored; i++) await raf();
   assert(status.at(-1).restored && viewport.revision === rev && before === checksum(), "restore failed");
   viewport.dispose();
+  viewport.dispose();
+  assert(gl.isContextLost() && before === checksum(), "private context or public frame leaked");
   // Compile an invalid shader in a fresh renderer to exercise the driver error callback.
   class Broken extends T.MeshStandardMaterial {
     onBeforeCompile(shader) {

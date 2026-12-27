@@ -132,6 +132,11 @@ test("subdivision and ordered deformations preserve sources, connectivity and in
   ]);
   assert.throws(() => modifyGeometry(tri, [{ kind: "subdivide", scheme: "loop", levels: 1 }]), /closed/);
 });
+test("a simple inward corner now extrudes with the exact signed volume", () => {
+  const profile = [[0, 0], [2, 0], [0.3, 0.3], [0, 2]];
+  assert(Math.abs(volume(make({ ...box, profile })) - 1.2) < 1e-6);
+  assert.throws(() => make({ ...sweep, profile }));
+});
 test("ambiguous profiles, degenerate curves, empty solids and over-budget jobs fail explicitly", () => {
   for (const bad of [
     { ...box, profile: square.slice().reverse() },
@@ -140,7 +145,7 @@ test("ambiguous profiles, degenerate curves, empty solids and over-budget jobs f
       profile: [
         [0, 0],
         [2, 0],
-        [0.3, 0.3],
+        [-0.3, 0.3],
         [0, 2],
       ],
     },

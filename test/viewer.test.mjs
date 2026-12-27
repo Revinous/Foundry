@@ -88,3 +88,21 @@ test("motion needs matching views, target visibility, changed transforms and act
   ])
     assert.equal(compareMotion(first, { ...last, ...patch }).valid, false);
 });
+
+test("motion probes separate a fast tip from a larger readable surface and preserve scope", () => {
+  const small = { id: "tip", positions: [0, 0, 0, 0.001, 0, 0, 0, 0.001, 0], indices: [0, 1, 2] };
+  const sheet = { id: "cloth", positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] };
+  const meshes = [small, sheet];
+  const scene = { meshes, nodes: meshes.map((m) => ({ id: m.id, meshId: m.id })) };
+  const clip = { tracks: [], durationMs: 1000 };
+  const sample = (ms) => ({
+    nodes: [0.4, 0.1].map((d) => ({
+      worldMatrix: new T.Matrix4().makeTranslation((d * ms) / 1000, 0, 0).toArray(),
+    })),
+  });
+  const all = sampleMotion(scene, clip, sample);
+  assert.equal(all.peak.id, "tip");
+  assert.equal(all.featured.id, "cloth");
+  assert.equal(sampleMotion({ ...scene, meshes: [small] }, clip, sample).featured.id, "tip");
+  assert.equal(sampleMotion(scene, clip, () => sample(0)).featured, null);
+});

@@ -9,12 +9,32 @@ function probes(positions) {
   return Array.from(new Set(indices), (i) => positions.slice(i, i + 3));
 }
 
+// Area is a hint for choosing what to inspect. A large component still
+// requires the same depth-tested pixel and transform evidence as a small one.
+function surfaceScale({ positions: p, indices: f }) {
+  let sum = 0;
+  for (let i = 0; i < f.length; i += 3) {
+    const a = f[i] * 3,
+      b = f[i + 1] * 3,
+      c = f[i + 2] * 3;
+    const u = p[b] - p[a],
+      v = p[b + 1] - p[a + 1],
+      w = p[b + 2] - p[a + 2];
+    const x = p[c] - p[a],
+      y = p[c + 1] - p[a + 1],
+      z = p[c + 2] - p[a + 2];
+    sum += Math.hypot(v * z - w * y, w * x - u * z, u * y - v * x);
+  }
+  return Math.sqrt(sum / 2);
+}
+
 export function sampleMotion(scene, clip, sample, divisions = 64) {
   if (!Number.isInteger(divisions) || divisions < 1) throw new RangeError("Invalid sampling resolution");
   const meshPoints = new Map(scene.meshes.map((m) => [m.id, probes(m.positions)]));
   const probesByNode = scene.nodes.flatMap(({ id, meshId }, i) =>
     (meshPoints.get(meshId) ?? []).map(([x, y, z]) => ({ id, i, x, y, z, axes: [{}, {}, {}] })),
   );
+  const movers = new Map();
   const times = new Set(Array.from({ length: divisions + 1 }, (_, i) => (i * clip.durationMs) / divisions));
   for (const track of clip.tracks)
     track.keys.forEach(({ timeMs }, i) => {
@@ -38,12 +58,28 @@ export function sampleMotion(scene, clip, sample, divisions = 64) {
           range.high = time;
         }
         const travel = range.max - range.min;
+        if (travel > (movers.get(id)?.travel ?? 0))
+          movers.set(id, { id, axis: "xyz"[a], travel, low: range.low, high: range.high });
         if (travel > (peak?.travel ?? 0))
           peak = { id, axis: "xyz"[a], travel, low: range.low, high: range.high };
       }
     }
   }
-  return { samples: times.size, peak };
+  let featured = null,
+    weight = 0;
+  const sizes = new Map();
+  const meshes = new Map(scene.meshes.map((m) => [m.id, m]));
+  for (const { id, meshId } of scene.nodes) {
+    const point = movers.get(id);
+    if (!point) continue;
+    if (!sizes.has(meshId)) sizes.set(meshId, surfaceScale(meshes.get(meshId)));
+    const impact = sizes.get(meshId) * point.travel;
+    if (impact > weight) {
+      featured = point;
+      weight = impact;
+    }
+  }
+  return { samples: times.size, peak, featured };
 }
 
 // Validate unadorned frames, excluding selection overlays and surrounding UI.

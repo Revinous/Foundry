@@ -16,13 +16,39 @@ import {
 } from "./geometry-core.js";
 
 type Region = { centers: readonly Vec3[]; radius: number; mirrorX?: boolean };
+type Mask = { centers: readonly Vec3[]; radius: number; feather?: number; invert?: boolean };
 export type Sculpt = Region &
   (
     | { kind: "refine" }
-    | ({ kind: "sculpt"; strength: number } & (
+    | ({ kind: "sculpt"; strength: number; mask?: Mask } & (
         { brush: "inflate" | "carve" | "smooth" | "pinch" } | { brush: "detail"; spacing: number; seed: number }
       ))
   );
+
+// Evaluate protection at rest-space positions each time the modifier is replayed.
+// Studio uses mm, whereas direct modifiers and all distances below use metres.
+export function readMask(value: unknown, scale: number): Mask {
+  record(value, "mask", ["centers", "radius"], ["feather", "invert"]);
+  const { centers, radius, feather = 0, invert = false } = value as Mask;
+  check(Array.isArray(centers) && centers.length > 0, "mask.centers", "expected protected positions");
+  check(Number.isFinite(feather) && feather >= 0, "mask.feather", "expected a nonnegative distance");
+  check(typeof invert === "boolean", "mask.invert", "expected boolean");
+  positive(radius);
+  const positions: Vec3[] = [];
+  for (const p of centers) {
+    vector(p);
+    positions.push(mul(p, scale));
+  }
+  return { centers: positions, radius: positive(radius * scale), feather: feather * scale, invert };
+}
+
+function influence(p: Vec3, { centers, radius, feather = 0, invert }: Mask) {
+  let distance = Infinity;
+  for (const center of centers) distance = Math.min(distance, Math.hypot(...sub(p, center)));
+  const t = distance <= radius ? 0 : feather ? Math.min(1, (distance - radius) / feather) : 1;
+  const weight = t * t * (3 - 2 * t);
+  return invert ? 1 - weight : weight;
+}
 
 // Share displacement across exact positional seams without welding attribute indices.
 function groups(points: readonly Vec3[]) {
@@ -237,7 +263,7 @@ export function sculpt(s: Surface, op: Sculpt, limits: Budget) {
       ...(op.kind === "sculpt" ? ["strength", "brush"] : []),
       ...(detail ? ["spacing", "seed"] : []),
     ],
-    ["mirrorX"],
+    op.kind === "sculpt" ? ["mirrorX", "mask"] : ["mirrorX"],
   );
   check(op.mirrorX === undefined || typeof op.mirrorX === "boolean", "mirrorX", "expected boolean");
   check(Array.isArray(op.centers) && op.centers.length, "centers", "expected brush positions");
@@ -256,6 +282,14 @@ export function sculpt(s: Surface, op: Sculpt, limits: Budget) {
   if (op.kind === "refine") {
     refine(s, ids, radius, centers, limits);
     return;
+  }
+  let mask: Mask | undefined;
+  if (op.mask !== undefined) {
+    // Account for every center before copying or sampling a potentially dense mask.
+    const cost = points.length * (Array.isArray(op.mask?.centers) ? op.mask.centers.length : 0);
+    reserve(cost, limits.samples);
+    limits.samples -= cost;
+    mask = readMask(op.mask, 1);
   }
   check(["inflate", "carve", "smooth", "pinch", "detail"].includes(op.brush), "brush", "unknown tool");
   check(positive(op.strength) <= 1, "strength", "expected (0,1]");
@@ -307,7 +341,8 @@ export function sculpt(s: Surface, op: Sculpt, limits: Budget) {
     const p = points[i]!,
       n = normals.get(i)!;
     const t = 1 - near / radius,
-      weight = op.strength * t * t * (3 - 2 * t);
+      weight = op.strength * t * t * (3 - 2 * t) * (mask ? influence(p, mask) : 1);
+    if (weight === 0) continue;
     let offset: Vec3;
     if (op.brush === "smooth") {
       const ring = neighbors.get(i)!;

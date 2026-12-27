@@ -19,7 +19,8 @@ function rounded(scene) {
   for (const mesh of copy.meshes)
     for (const key of ["positions", "normals", "uv"]) if (mesh[key]) mesh[key] = mesh[key].map(f32);
   for (const clip of copy.clips)
-    for (const track of clip.tracks) for (const k of track.keys) k.value = k.value.map(f32);
+    for (const track of clip.tracks)
+      if (track.channel !== "visibility") for (const k of track.keys) k.value = k.value.map(f32);
   return copy;
 }
 
@@ -67,6 +68,9 @@ export async function verify(scene) {
       assert.equal(body.material.roughness, mat.roughness);
       assert.equal(body.material.opacity, mat.opacity ?? 1);
       assert.deepEqual(body.material.emissive.toArray(), mat.emission ?? [0, 0, 0]);
+      assert.equal(body.material.emissiveIntensity, mat.emissionStrength ?? 1);
+      for (const key of ["transmission","clearcoat","clearcoatRoughness"])
+        if (mat[key] !== undefined) assert.equal(body.material[key], mat[key]);
       if (mat.baseColorPng) {
         assert.equal(body.material.map.flipY, false);
         assert.deepEqual(body.material.map.image.data, PNG.sync.read(Buffer.from(mat.baseColorPng)).data);
@@ -95,8 +99,12 @@ export async function verify(scene) {
       if (action) action.paused = false;
       mixer.setTime(Math.fround(expected.timeMs / 1000));
       asset.scene.updateMatrixWorld(true);
-      expected.nodes.forEach(({ worldMatrix }, i) => {
-        for (const m of [actual.nodes[i].worldMatrix, objects[i].matrixWorld.elements])
+      expected.nodes.forEach(({ worldMatrix, hidden }, i) => {
+        assert.equal(actual.nodes[i].hidden, hidden);
+        // External players collapse the wrapper. The editable pose keeps non-singular transforms.
+        const external = objects[i].matrixWorld;
+        if (hidden) assert.equal(external.determinant(), 0, "visible GLB node " + scene.nodes[i].id);
+        for (const m of [actual.nodes[i].worldMatrix, ...(hidden ? [] : [external.elements])])
           worldMatrix.forEach((v, k) => {
             const error = Math.abs(v - m[k]);
             maxMatrixError = Math.max(maxMatrixError, error);

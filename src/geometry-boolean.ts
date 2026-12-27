@@ -1,7 +1,8 @@
+import { surfaceNet } from "./surface-net.js";
 import {meshField} from "./mesh-field.js";
 import type { Mesh, Vec3 } from "./types.js";
 import type { Budget, Surface } from "./geometry-core.js";
-import { add, sub, mul, cross, dot, positive, count, vector, reserve, edge } from "./geometry-core.js";
+import { add, sub, mul, cross, dot, positive, count, vector, reserve } from "./geometry-core.js";
 import { check, record } from "./scene.js";
 
 export type Primitive = { center: Vec3 } & (
@@ -20,6 +21,7 @@ export type BooleanShape = {
     | { op: "blend" | "roundCut" | "roundIntersect"; solid: Primitive; width: number }
   )[];
   resolution: number;
+  extraction?: "net" | "tetra";
 };
 
 function primitive(s: Primitive) {
@@ -96,7 +98,8 @@ const tetrahedra = [
   [0, 5, 1, 7],
 ];
 export function booleanSurface(shape: BooleanShape, budget: Budget): Surface {
-  record(shape, "boolean", ["kind", "seed", "steps", "resolution"]);
+  record(shape, "boolean", ["kind", "seed", "steps", "resolution"], ["extraction"]);
+  check(shape.extraction === undefined || shape.extraction === "net" || shape.extraction === "tetra", "boolean", "unknown extraction");
   const base = primitive(shape.seed);
   const lo = [...sub(shape.seed.center, base.half)],
     hi = [...add(shape.seed.center, base.half)];
@@ -173,13 +176,18 @@ export function booleanSurface(shape: BooleanShape, budget: Budget): Surface {
       "no resolved change; check operand placement or increase resolution",
     );
   }
+  if (shape.extraction === "net") {
+    const net = surfaceNet(samples, nx, ny, nz, lo, pitch, budget);
+    if (net) return net;
+  }
   const points: Vec3[] = [],
     indices: number[] = [],
-    cache = new Map<string, number>();
+    cache = new Map<number, number>();
   function cut(a: number, b: number) {
     const p = samples[a]!,
       q = samples[b]!;
-    const key = q === 0 ? String(b) : edge(a, b);
+    // A vertex hit has identical endpoints. All other edges have distinct ordered endpoints.
+    const key = q === 0 ? b * samples.length + b : Math.min(a,b)*samples.length + Math.max(a,b);
     let id = cache.get(key);
     if (id === undefined) {
       id = points.length;

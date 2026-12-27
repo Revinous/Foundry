@@ -13,14 +13,15 @@ export const notices = {
   "tools/offline/LTC-LICENSE.txt": "f66da1f6844009742b608aea4678915d3a41619c8d7a2fea8762c95b06d0032e",
 };
 
-const modules = "animation archive edit events glb-binary geometry geometry-core geometry-sculpt mesh-field topology artist finish studio studio-guide studio-shapes geometry-sections geometry-boolean glb-export glb-import index joints motion-check scene types";
+// One explicit runtime list for the package and the offline Playground.
+export const runtimeModules = "animation actor-clock clearance passes archive assembly dynamics rig rig-math production mp4 video edit events glb-binary geometry geometry-core geometry-lattice geometry-profile geometry-project geometry-sheet geometry-sculpt mesh-field topology artist finish material-layers studio studio-guide studio-motion studio-poly studio-revolve studio-ring studio-shapes studio-stack surface-net geometry-sections geometry-boolean glb-export glb-import index joints motion-check paint scene".split(" ");
 export const contents = [
   "LICENSE", "package.json", "README.md", "CONTRIBUTING.md",
-  ...modules.split(" ").flatMap(s => ["dist/" + s + ".js", "dist/" + s + ".d.ts"]),
+  ...[...runtimeModules,"types"].flatMap(s => ["dist/" + s + ".js", "dist/" + s + ".d.ts"]),
   ...["balance.mjs", "balance.d.mts", "consumer.mjs"].map(s => "examples/" + s),
-  ...["three.mjs", "three.d.mts", "motion.mjs", "resources.mjs"].map(s => "viewer/" + s),
+  ...["three.mjs", "three.d.mts", "motion.mjs", "resources.mjs", "cinema.mjs"].map(s => "viewer/" + s),
   ...["index.mjs", "index.d.mts", "mmcad.mjs", "refine.mjs", "scene.mjs", "worker.mjs"].map(s => "modeling/" + s),
-  ..."FORMAT GEOMETRY GLB IMPLEMENTATION LICENSING MODELING MOTION OFFLINE RELEASE STATUS STUDIO VIEWER".split(" ").map(s => "docs/" + s + ".md"),
+  ..."ASSEMBLY DYNAMICS ECOLOGY HUMANS PHOTOGRAPHIC-IMPLEMENTATION PHOTOGRAPHIC-PRODUCTION PASSES RIGGING ENGINE-IMPLEMENTATION FORMAT GEOMETRY GLB IMPLEMENTATION LICENSING MODELING MOTION OFFLINE ORGANIC-REALISM PRODUCTION REALISM RELEASE RENDERING STATUS STUDIO VIEWER WORKSHOP".split(" ").map(s => "docs/" + s + ".md"),
   "docs/foundry.svg", "docs/balance.png",
 ].sort();
 

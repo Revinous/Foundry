@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as temp:
     subprocess.run([shutil.which("node"), HERE / "cards.mjs"], check=True, cwd=root)
     settings = dict(yaw=0, pitch=.22, width=128, height=128, clipIndex=-1)
     images = {}
-    for name in ("plain", "tilt", "metal", "emission", "texture"):
+    for name in ("plain", "tilt", "metal", "emission", "texture", "glow"):
         folder = root / name
         source = root / (("plain" if name == "emission" else name) + ".glb")
         opts = settings.copy()
@@ -39,6 +39,16 @@ with tempfile.TemporaryDirectory() as temp:
     require(center["tilt"].mean() < .8 * center["plain"].mean(), "Normals lost")
     require(center["metal"].mean() < .6 * center["plain"].mean(), "Metal response lost")
     require(np.allclose(center["emission"] - center["plain"], [2,0,0], atol=.08), "Emission lost")
+
+    require(np.allclose(center["glow"], center["emission"], atol=.02), "Authored strength lost")
+
+    # Aim through the rim panel. A rear-facing tile may be dark, but the studio
+    # floor outside its silhouette must not be hidden behind the softbox.
+    rear = root / "rear"
+    render(root / "rear.glb", rear, dict(settings, yaw=np.arctan2(2.,-3.), pitch=.48), 16, 45, "scalar_rgb")
+    background = np.asarray(Image.open(rear / "mask.png")) == 0
+    visible = pixels(rear / "beauty.pfm",128,128).mean(axis=2)[background]
+    require(np.mean(visible > .001) > .96, "Studio light blocked the camera")
 
     # Same camera, lights, sampler and receiver with just the blocker removed.
     folder = root / "plain"

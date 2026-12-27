@@ -29,8 +29,13 @@ export async function buildModel(T, scene, revision) {
       meshes.set(mesh.id, geo);
     }
     for (const m of scene.materials) {
+      const layered = m.clearcoat !== undefined || m.anisotropy !== undefined || m.transmission !== undefined;
+      const Finish = layered ? T.MeshPhysicalMaterial : T.MeshStandardMaterial;
       const mat = own(
-        new T.MeshStandardMaterial({
+        new Finish({
+          ...(layered ? { clearcoat: m.clearcoat ?? 0, clearcoatRoughness: m.clearcoatRoughness ?? 0,
+            anisotropy: m.anisotropy ?? 0, transmission: m.transmission ?? 0 } : {}),
+          emissiveIntensity: m.emissionStrength ?? 1,
           color: new T.Color(...m.baseColor),
           metalness: m.metallic,
           roughness: m.roughness,
@@ -78,6 +83,8 @@ export async function buildModel(T, scene, revision) {
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     root.add(ground);
+    const rest = new Map(scene.meshes.map(m => [m.id, m]));
+    let changed = new Set();
     function transform(pose) {
       if (
         pose.nodes.length !== scene.nodes.length ||
@@ -89,9 +96,33 @@ export async function buildModel(T, scene, revision) {
         )
       )
         throw new Error("Pose does not match this scene");
-      for (const { id, worldMatrix } of pose.nodes) {
+      if (changed.size || pose.meshSamples?.length) {
+        const incoming = new Map();
+        for (const { meshId, positions } of pose.meshSamples ?? []) {
+          if (!rest.has(meshId) || incoming.has(meshId) ||
+            positions.length !== rest.get(meshId).positions.length ||
+            !positions.every(n => Number.isFinite(n) && Number.isFinite(Math.fround(n))))
+            throw Error("Invalid posed mesh");
+          incoming.set(meshId, positions);
+        }
+        for (const id of new Set([...changed, ...incoming.keys()])) {
+          const geo = meshes.get(id), original = rest.get(id);
+          geo.attributes.position.array.set(incoming.get(id) ?? original.positions);
+          geo.attributes.position.needsUpdate = true;
+          if (incoming.has(id)) geo.computeVertexNormals();
+          else if (original.normals) {
+            geo.attributes.normal.array.set(original.normals);
+            geo.attributes.normal.needsUpdate = true;
+          } else geo.deleteAttribute("normal");
+          geo.computeBoundingBox();
+          geo.computeBoundingSphere();
+        }
+        changed = new Set(incoming.keys());
+      }
+      for (const { id, worldMatrix, hidden } of pose.nodes) {
         const part = parts.get(id);
         if (part) {
+          part.userData.hidden = hidden === true;
           part.matrix.fromArray(worldMatrix);
           part.matrixWorldNeedsUpdate = true;
         }
@@ -124,7 +155,7 @@ export async function buildModel(T, scene, revision) {
       key.shadow.normalBias = r * 0.001;
       return { r, center };
     }
-    return { root, parts, revision, dispose, transform, bounds, setup, key, ground };
+    return { root, parts, revision, dispose, transform, bounds, setup, key, rim, fill, ground };
   } catch (error) {
     dispose();
     throw error;

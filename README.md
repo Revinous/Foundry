@@ -4,6 +4,10 @@
 
 # Foundry
 
+[Film production](docs/PRODUCTION.md) · Run `npm run demo` in this checkout, open a model and choose **Film**. Direct a camera, cut between shots, save the editable production or render a silent MP4 locally in a browser with H.264 encoding.
+
+[Agent workshop](docs/WORKSHOP.md) · Use the source checkout to sculpt, simulate and inspect a draft over MCP, then reopen the same session.
+
 [Studio authoring guide](docs/STUDIO.md) · Build a model from data, direct edits at individual parts and keep a traceable history of independent reviews.
 
 **Give your app a 3D model it can keep editing.** Change the finish of one part, move a hinge or play an animation when a job finishes. Foundry keeps the parts, materials and motion together in a versioned scene you can save, inspect and reopen.

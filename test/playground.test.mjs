@@ -23,6 +23,18 @@ async function replay(before, after) {
   assert.deepEqual(result.glb, exportGLB(after).bytes);
 }
 
+test("every generated Foundry runtime import resolves in the public site", async () => {
+  const { preProcessFile } = await import("typescript");
+  for (const path of sitePaths.filter(p => p.startsWith("dist/") && p.endsWith(".js"))) {
+    const files = preProcessFile((await siteFile(path)).toString(), true, true).importedFiles;
+    for (const { fileName } of files) {
+      assert(fileName.startsWith("./"), path + " imports a nonlocal dependency " + fileName);
+      const target = new URL(fileName, "https://local.invalid/" + path).pathname.slice(1);
+      assert(sitePaths.includes(target), path + " needs " + target);
+    }
+  }
+});
+
 test("hosted gallery has explicit public files, local modules and attribution", async () => {
   const html = (await siteFile("index.html", true)).toString();
   assert.match(html, /data-start="fox"/);

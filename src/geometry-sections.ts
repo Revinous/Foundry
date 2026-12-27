@@ -1,9 +1,21 @@
 import { check, record } from "./scene.js";
 import type { Vec3 } from "./types.js";
-import { add, sub, mul, cross, dot, unit, finite, positive, count, vector, reserve } from "./geometry-core.js";
+import {
+  add,
+  sub,
+  mul,
+  cross,
+  dot,
+  unit,
+  finite,
+  positive,
+  count,
+  vector,
+  reserve,
+} from "./geometry-core.js";
 import type { Surface, Budget } from "./geometry-core.js";
 
-type Point = readonly [number, number];
+import { simpleRing, checkInset, ears, turn, type Point } from "./geometry-profile.js";
 export type Profile = readonly Point[];
 export type Bezier = readonly [Vec3, Vec3, Vec3, Vec3];
 export type SectionShape =
@@ -21,8 +33,8 @@ export function bezierPoint(curve: Bezier, t: number): Vec3 {
 }
 
 // A positive turn at every corner plus a single revolution excludes star polygons.
-function profile(p: Profile) {
-  check(Array.isArray(p) && p.length >= 3, "profile", "expected a convex ring");
+function profile(p: Profile, concave = false) {
+  check(Array.isArray(p) && p.length >= 3, "profile", "expected a polygon");
   for (const v of p) vector(v, 2);
   let sum = 0;
   const normals = p.map(([x, z], i): Point => {
@@ -33,9 +45,14 @@ function profile(p: Profile) {
   for (const [i, [x, z]] of normals.entries()) {
     const [a, b] = normals[(i + 1) % p.length]!;
     const angle = Math.atan2(x * b - z * a, x * a + z * b);
-    check(angle > 0 && angle < Math.PI, "profile", "expected counterclockwise convex ring");
+    check(
+      (concave ? angle !== 0 : angle > 0) && Math.abs(angle) < Math.PI,
+      "profile",
+      concave ? "invalid corner" : "expected counterclockwise convex ring",
+    );
     sum += angle;
   }
+  check(sum > 0, "profile", "expected counterclockwise ring");
   check(Math.abs(sum - 2 * Math.PI) < 1e-7, "profile", "self-intersecting ring");
   return normals;
 }
@@ -44,12 +61,17 @@ function extrusion(s: Extract<SectionShape, { kind: "extrude" }>, budget: Budget
   record(s, "extrude", ["kind", "profile", "height"], ["bevel"]);
   const p = s.profile,
     height = positive(s.height);
-  const normals = profile(p);
+  const normals = profile(p, true);
+  const concave = p.some((a, i) => turn(a, p[(i + 1) % p.length]!, p[(i + 2) % p.length]!) < 0);
+  if (concave) simpleRing(p, budget);
   if (s.bevel === undefined)
-    return [
-      { y: 0, profile: p },
-      { y: height, profile: p },
-    ];
+    return {
+      caps: concave ? ears(p, budget) : undefined,
+      rows: [
+        { y: 0, profile: p },
+        { y: height, profile: p },
+      ],
+    };
   record(s.bevel, "bevel", ["radius", "segments"]);
   const r = positive(s.bevel.radius),
     steps = count(s.bevel.segments);
@@ -75,12 +97,20 @@ function extrusion(s: Extract<SectionShape, { kind: "extrude" }>, budget: Budget
     }
     return { y: shared && k === steps ? half : r * (1 - Math.cos(t)), profile: ring };
   });
-  return lower.concat(
-    lower
-      .slice(0, shared ? -1 : undefined)
-      .reverse()
-      .map((row) => ({ ...row, y: height - row.y })),
-  );
+  const inset = lower[0]!.profile;
+  if (concave) {
+    checkInset(p, inset, normals, budget);
+    simpleRing(inset, budget);
+  }
+  return {
+    caps: concave ? ears(inset, budget) : undefined,
+    rows: lower.concat(
+      lower
+        .slice(0, shared ? -1 : undefined)
+        .reverse()
+        .map((row) => ({ ...row, y: height - row.y })),
+    ),
+  };
 }
 
 function sweep(s: Extract<SectionShape, { kind: "sweep" }>, budget: Budget) {
@@ -114,17 +144,20 @@ function sweep(s: Extract<SectionShape, { kind: "sweep" }>, budget: Budget) {
 }
 
 export function sections(shape: SectionShape, budget: Budget): Surface {
-  let rings: Vec3[][];
+  let rings: Vec3[][], caps: number[] | undefined;
   if (shape.kind === "sweep") rings = sweep(shape, budget);
   else {
     if (shape.kind === "loft") record(shape, "loft", ["kind", "sections"]);
     else check(shape.kind === "extrude", "shape", "unsupported solid");
-    const rows = shape.kind === "extrude" ? extrusion(shape, budget) : shape.sections;
+    const built =
+      shape.kind === "extrude" ? extrusion(shape, budget) : { rows: shape.sections, caps: undefined };
+    const rows = built.rows;
+    caps = built.caps;
     check(Array.isArray(rows) && rows.length >= 2, "loft", "at least two sections required");
     rings = rows.map((row: { y: number; profile: Profile }, i) => {
       record(row, "section", ["y", "profile"]);
       check(finite(row.y) > (i ? rows[i - 1]!.y : -Infinity), "loft", "sections must rise");
-      profile(row.profile);
+      if (!caps) profile(row.profile);
       check(row.profile.length === rows[0]!.profile.length, "loft", "point count mismatch");
       reserve(2 * rows.length * row.profile.length, budget.triangles);
       return row.profile.map(([x, z]): Vec3 => [x, row.y, z]);
@@ -141,6 +174,13 @@ export function sections(shape: SectionShape, budget: Budget): Surface {
       indices.push(a, a + n, b + n, a, b + n, b);
     }
   }
-  for (let i = 1; i < n - 1; i++) indices.push(0, i, i + 1, last, last + i + 1, last + i);
+  if (caps) {
+    for (let i = 0; i < caps.length; i += 3) {
+      const a = caps[i]!,
+        b = caps[i + 1]!,
+        c = caps[i + 2]!;
+      indices.push(a, b, c, last + a, last + c, last + b);
+    }
+  } else for (let i = 1; i < n - 1; i++) indices.push(0, i, i + 1, last, last + i + 1, last + i);
   return { points, indices };
 }

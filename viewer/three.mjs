@@ -1,4 +1,5 @@
 import { buildModel, studio } from "./resources.mjs";
+import { createCinema } from "./cinema.mjs";
 export { sampleMotion, compareMotion } from "./motion.mjs";
 
 // Render into a private surface. Commit the visible frame only after a successful draw.
@@ -10,6 +11,7 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
   const camera = new T.OrthographicCamera(),
     ray = new T.Raycaster();
   let env = studio(T);
+  let cinema;
   const initial = () => ({
     yaw: 0.42,
     pitch: 0.27,
@@ -49,6 +51,8 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
   function contextLost(e) {
     e.preventDefault();
     lost = true;
+    cinema?.dispose();
+    cinema = undefined;
     current?.dispose();
     env.dispose();
     report(new Error("Graphics context lost"));
@@ -89,7 +93,8 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
     model.root.environmentIntensity = p.reflections;
     renderer.toneMappingExposure = p.exposure;
     model.ground.visible = !p.isolated;
-    for (const [id, obj] of model.parts) obj.visible = !p.isolated || id === p.selected;
+    for (const [id, obj] of model.parts)
+      obj.visible = !obj.userData.hidden && (!p.isolated || id === p.selected);
   }
 
   function project(obj) {
@@ -126,11 +131,12 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
       }
     screen.stroke();
   }
-  function check() {
+  function check(wireframe = false) {
     if (shaderError || renderer.info.programs.some((program) => program.diagnostics?.runnable === false))
       throw new Error("Shader compilation failed");
     if (lost || gl.isContextLost() || gl.getError() !== gl.NO_ERROR) throw new Error("Graphics device failed");
-    if (!renderer.info.render.triangles) throw new Error("No triangles drawn");
+    if (wireframe ? !renderer.info.render.lines : !renderer.info.render.triangles)
+      throw new Error(wireframe ? "No edges drawn" : "No triangles drawn");
   }
   function draw(model, pose, p, capture = false) {
     if (lost || disposed) throw new Error("Viewport unavailable");
@@ -142,7 +148,7 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
     if (surface.width !== width || surface.height !== height) renderer.setSize(width, height, false);
     // A camera move, highlight or exposure adjustment does not move a shadow.
     renderer.shadowMap.needsUpdate =
-      model !== current ||
+      renderer.shadowMap.needsUpdate || model !== current ||
       pose !== lastPose ||
       p.light !== prefs.light ||
       p.isolated !== prefs.isolated ||
@@ -160,7 +166,7 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
     screen.globalCompositeOperation = "copy";
     screen.drawImage(surface, 0, 0);
     screen.globalCompositeOperation = "source-over";
-    if (p.selected) mark(model.parts.get(p.selected), ratio);
+    if (p.selected && model.parts.get(p.selected)?.visible) mark(model.parts.get(p.selected), ratio);
     stats = {
       frame: ++frame,
       elapsed: performance.now() - start,
@@ -272,7 +278,8 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
     return show(lastPose, { yaw, pitch, zoom, panX, panY, focus: null, isolated: false });
   }
 
-  // Jitter the area light and subpixel position. The user's canvas, pose and camera stay intact.
+  // Sparse area samples cast a separate silhouette per sample. Use a single
+  // filtered light for quick inspection. Dense renders still integrate the disk.
   function still({width=1600,height=1200,samples=8,background="#222c39"}={}){
     if(!current||failed||lost||disposed)throw Error("No renderable scene");
     if(![width,height,samples].every(n=>Number.isSafeInteger(n)&&n>0)||width*height>16777216||samples>256||
@@ -281,29 +288,35 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
     result.width=width;result.height=height;
     const ctx=result.getContext("2d"), {root,key,r}=current;
     const before=root.background, oldW=surface.width,oldH=surface.height;
+    const radiusBefore=key.shadow.radius;
+    const area=samples>=16 && prefs.softness>0;
+    let centeredShadow=false;
     try{
       renderer.setSize(width,height,false);
       root.background=new T.Color(background);
       place(current,prefs,width,height);
       const center=key.position.clone();
+      if(!area) key.shadow.radius=radiusBefore+Math.max(0,Math.min(3, prefs.softness*10));
       for(let i=0;i<samples;i++){
         const a=i*2.39996323, radius=samples>1?Math.sqrt((i+.5)/samples):0;
         const u=radius*Math.cos(a),v=radius*Math.sin(a);
-        key.position.copy(center).addScaledVector(new T.Vector3(Math.cos(prefs.light)*u,v,-Math.sin(prefs.light)*u),r*4*prefs.softness);
+        if(area)key.position.copy(center).addScaledVector(new T.Vector3(Math.cos(prefs.light)*u,v,-Math.sin(prefs.light)*u),r*4*prefs.softness);
         camera.setViewOffset(width,height,u*.48,v*.48,width,height);
-        renderer.shadowMap.needsUpdate=true;
+        renderer.shadowMap.needsUpdate=area || i===0;
         renderer.render(root,camera);
         check();
+        centeredShadow=!area;
         ctx.globalAlpha=1/(i+1);
         ctx.drawImage(surface,0,0);
       }
       return result;
     }finally{
+      key.shadow.radius=radiusBefore;
       camera.clearViewOffset();
       root.background=before;
       renderer.setSize(oldW,oldH,false);
       place(current,prefs,oldW,oldH);
-      renderer.shadowMap.needsUpdate=true;
+      renderer.shadowMap.needsUpdate=!centeredShadow;
       renderer.render(root,camera);
     }
   }
@@ -360,7 +373,134 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
       black.dispose();
     }
   }
+  // Sample the same poses as the film. Fit the union once so a moving part
+  // never appears stationary because the camera refitted at every sample.
+  function inspectFrames(frames, ids, { yaw = 0, pitch = 0, zoom = 1, wireframe = false } = {}) {
+    if (!current || disposed || lost || !frames.length || frames.length > 6 ||
+        frames.some(f => f.revision !== current.revision))
+      throw Error("Expected one to six frames of this scene");
+    if (![yaw,pitch,zoom].every(Number.isFinite) || Math.abs(yaw) > 360 || Math.abs(pitch) > 90 ||
+        zoom < 0.05 || zoom > 8 || typeof wireframe !== "boolean")
+      throw Error("Invalid inspection camera");
+    const selected = new Set(ids);
+    const { root, parts, ground } = current;
+    if (!selected.size || [...selected].some(id => !parts.has(id))) throw Error("Unknown inspection node");
+    const box = new T.Box3(), eye = new T.OrthographicCamera();
+    const lines = wireframe ? new T.MeshBasicMaterial({
+      wireframe: true, color: 0x8ee3ff, toneMapped: false,
+    }) : null;
+    const override = root.overrideMaterial, width = surface.width, height = surface.height;
+    try {
+      for (const frame of frames) {
+        current.transform(frame.pose);
+        for (const id of selected) {
+          const obj = parts.get(id);
+          if (obj.userData.hidden) throw Error("Requested inspection part hidden at this frame");
+          box.expandByObject(obj);
+        }
+      }
+      const r = box.getSize(new T.Vector3()).length() / 2;
+      if (!Number.isFinite(r) || !r) throw Error("No measurable inspection bounds");
+      const target = box.getCenter(new T.Vector3()), half = 1.1 * r / zoom;
+      Object.assign(eye, {
+        left: -half * 16 / 9, right: half * 16 / 9, top: half, bottom: -half, near: r, far: 5 * r,
+      });
+      const rad = Math.PI / 180;
+      eye.position.setFromSphericalCoords(3 * r, (90 - pitch) * rad, yaw * rad).add(target);
+      eye.lookAt(target);
+      eye.updateProjectionMatrix();
+      renderer.setSize(480, 270, false);
+      place(current, initial(), 480, 270);
+      ground.visible = false;
+      root.overrideMaterial = lines;
+      for (const [id, obj] of parts) obj.visible = selected.has(id);
+      return frames.map(frame => {
+        current.transform(frame.pose);
+        renderer.shadowMap.needsUpdate = true;
+        shaderError = false;
+        renderer.render(root, eye);
+        check(wireframe);
+        if (gl.drawingBufferWidth !== 480 || gl.drawingBufferHeight !== 270)
+          throw Error("Inspection resolution unavailable");
+        const snapshot = document.createElement("canvas");
+        snapshot.width = 480;
+        snapshot.height = 270;
+        const ctx = snapshot.getContext("2d");
+        ctx.fillStyle = "#192030";
+        ctx.fillRect(0,0,480,270);
+        ctx.drawImage(surface,0,0);
+        return snapshot;
+      });
+    } finally {
+      root.overrideMaterial = override;
+      lines?.dispose();
+      renderer.setSize(width, height, false);
+      current.transform(lastPose);
+      place(current, prefs, width, height);
+      renderer.shadowMap.needsUpdate = true;
+    }
+  }
+
+  // A production viewport starts from replace(scene, digest, rest, {preserve:false}).
+  // Keep projection, frame size and background independent of preview layout and DPI.
+  const lens = new T.PerspectiveCamera();
+  function cameraFor(frame, width, height) {
+    const { r, center } = current;
+    const { aim, lens: mm, yaw, pitch, distance } = frame.camera;
+    const rad = Math.PI / 180;
+    const target = new T.Vector3(...aim).multiplyScalar(r).add(center);
+    lens.fov = 2 * Math.atan(12 / mm) / rad;
+    lens.aspect = width / height;
+    lens.near = .001 * r;
+    lens.far = r * (distance + Math.hypot(...aim) + 100);
+    lens.position.setFromSphericalCoords(distance * r, (90 - pitch) * rad, yaw * rad).add(target);
+    lens.lookAt(target);
+    lens.updateProjectionMatrix();
+    return lens;
+  }
+  function filmFrame(frame, width, height) {
+    if (!current || disposed || lost || current.revision !== frame.revision)
+      throw Error("Film viewport unavailable or scene changed");
+    if (![width, height].every(n => Number.isInteger(n) && n > 0) ||
+        width * 9 !== height * 16 || width * height > 16777216)
+      throw Error("Expected a 16:9 film frame");
+    if (surface.width !== width || surface.height !== height) renderer.setSize(width, height, false);
+    if (frame.look) {
+      shaderError = false;
+      cinema ??= createCinema(T, renderer);
+      cinema.draw(current, frame, width, height, cameraFor, check);
+      if (gl.drawingBufferWidth !== width || gl.drawingBufferHeight !== height)
+        throw Error("Film resolution unavailable");
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      screen.drawImage(surface, 0, 0);
+      return canvas;
+    }
+    const { root } = current;
+    cameraFor(frame, width, height);
+    current.transform(frame.pose);
+    place(current, { ...initial(), isolated: false }, width, height);
+    renderer.shadowMap.needsUpdate = true;
+    shaderError = false;
+    renderer.render(root, lens);
+    check();
+    if (gl.drawingBufferWidth !== width || gl.drawingBufferHeight !== height)
+      throw Error("Film resolution unavailable");
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    const bg = screen.createRadialGradient(width / 2, height * .42, 0, width / 2, height * .42, width * .63);
+    bg.addColorStop(0, "#343949");
+    bg.addColorStop(1, "#0b0c11");
+    screen.fillStyle = bg;
+    screen.fillRect(0, 0, width, height);
+    screen.drawImage(surface, 0, 0);
+    // The next ordinary frame must rebuild its own shadows.
+    renderer.shadowMap.needsUpdate = true;
+    return canvas;
+  }
+
   function dispose() {
+    if (disposed) return;
     disposed = true;
     epoch++;
     surface.removeEventListener("webglcontextlost", contextLost);
@@ -368,8 +508,13 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
     current?.dispose();
     current = null;
     lastPose = null;
+    cinema?.dispose();
     env.dispose();
     renderer.dispose();
+    // Only the renderer's private surface belongs to this viewport. A long
+    // review can otherwise leave one context per draft pending collection.
+    surface.width = surface.height = 1;
+    if (!gl.isContextLost()) renderer.forceContextLoss?.();
   }
   return {
     replace,
@@ -380,6 +525,8 @@ export function createViewport(T, canvas, { onStatus = () => {} } = {}) {
     focus,
     reset,
     capture,
+    inspectFrames,
+    filmFrame,
     still,
     dispose,
     get state() {

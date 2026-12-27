@@ -1,3 +1,4 @@
+import { decodeLayers, layers } from "./material-layers.js";
 import { array, reader, ref, run, uint, unitNormals, unpack, type Report } from "./glb-binary.js";
 import { check, record, identifier, validateScene } from "./scene.js";
 
@@ -47,7 +48,7 @@ function finishes(doc: Row, r: Reader, report: Report) {
   const used = new Set<number[]>();
   const materials = list(doc.materials, "materials").map((x, i) => {
     const p = path("materials", i);
-    const m = record(x, p, [], [...common, "pbrMetallicRoughness","alphaMode","emissiveFactor"]);
+    const m = record(x, p, [], [...common, "pbrMetallicRoughness","alphaMode","emissiveFactor","extensions"]);
     const meta = metadata(m, p, report, ["id", "named"]);
     const q = p + ".pbrMetallicRoughness";
     const factors =
@@ -71,6 +72,7 @@ function finishes(doc: Row, r: Reader, report: Report) {
     }
     return {
       ...identity(m, meta, "material", i),
+      ...decodeLayers(m.extensions, p+".extensions", list(doc.extensionsUsed, "extensionsUsed")),
       baseColor: rgba.slice(0, 3),
       ...(m.alphaMode==="BLEND"?{opacity:rgba[3]}:{}),
       ...(m.emissiveFactor!==undefined?{emission:m.emissiveFactor}:{}),
@@ -243,7 +245,7 @@ function clips(doc: Row, r: Reader, targets: ReturnType<typeof hierarchy>["targe
         "unsupported animation target",
       );
       const s = record(ref(samplers, c.sampler, q), q, ["input", "output"], ["interpolation", "extras"]);
-      const hint = metadata(s, q, report, ["timeMs", "hold"]);
+      const hint = metadata(s, q, report, ["timeMs", "hold", "visibility"]);
       const mode = s.interpolation === undefined ? "LINEAR" : s.interpolation;
       check(mode === "STEP" || mode === "LINEAR", q + ".interpolation", "unsupported curve");
       const input = r.read(s.input, "SCALAR", q + ".input", "key");
@@ -275,6 +277,13 @@ function clips(doc: Row, r: Reader, targets: ReturnType<typeof hierarchy>["targe
           q,
           "stale trailing hold",
         );
+      }
+      if (hint.visibility !== undefined) {
+        check(hint.visibility === true && channel === "scale" && mode === "STEP" &&
+          keys.every(k => k.value.every(n => n === 0) || k.value.every(n => n === 1)),
+          q, "invalid visibility channel");
+        return { nodeId: target.id, channel: "visibility", interpolation: "step",
+          keys: keys.map(k => ({ timeMs: k.timeMs, value: k.value[0] === 1 })) };
       }
       return { nodeId: target.id, channel, interpolation: mode.toLowerCase(), keys };
     });
@@ -314,8 +323,10 @@ export function importGLB(bytes: Uint8Array) {
       ],
     );
     for (const key of ["extensionsUsed", "extensionsRequired"]) {
-      if (doc[key] !== undefined)
-        check(false, key, "unsupported extensions " + list(doc[key], key).join(", "));
+      for (const name of list(doc[key], key)) {
+        check(typeof name === "string" && layers.includes(name), key, "unsupported extensions " + String(name));
+        check(list(doc.extensionsUsed,"extensionsUsed").includes(name), key, "undeclared extension");
+      }
     }
     const asset = record(doc.asset, "asset", ["version"], ["generator", "copyright", "extras", "minVersion"]);
     check(

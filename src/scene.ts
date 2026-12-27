@@ -143,8 +143,16 @@ function clip(row: Row, path: string, nodes: Map<string, Row>) {
     const id = identifier(track.nodeId, path + ".nodeId");
     check(nodes.has(id), path, "unknown target " + id);
     const channel = track.channel;
-    check(channel === "translation" || channel === "scale" || channel === "rotation", path, "unknown channel");
+    check(channel === "translation" || channel === "scale" || channel === "rotation" ||
+      channel === "visibility", path, "unknown channel");
     const key = id + "/" + channel;
+    if (channel === "visibility" || channel === "scale") {
+      check(!channels.has(id + (channel === "scale" ? "/visibility" : "/scale")),
+        path, "visibility needs a separate wrapper from animated scale");
+    }
+    if (channel === "visibility")
+      check((nodes.get(id) as unknown as SceneNode).transform.scale.every(n => n === 1),
+        path, "visibility needs a unit-scale wrapper");
     check(!channels.has(key), path, "duplicate track " + key);
     channels.add(key);
     check(track.interpolation === "linear" || track.interpolation === "step", path, "unknown interpolation");
@@ -155,7 +163,10 @@ function clip(row: Row, path: string, nodes: Map<string, Row>) {
       const frame = record(entry, path + "." + key, ["timeMs", "value"]);
       const t = scalar(frame.timeMs, path + "." + key);
       check(t >= 0 && t <= duration && t > previous, path + "." + key, "invalid key time");
-      vector(frame.value, path + "." + key, channel);
+      if (channel === "visibility") {
+        check(track.interpolation === "step" && typeof frame.value === "boolean",
+          path + "." + key, "expected stepped boolean visibility");
+      } else vector(frame.value, path + "." + key, channel);
       previous = t;
     }
   }
@@ -166,9 +177,9 @@ export function validateScene(value: unknown): Scene {
   const doc = record(value, "scene", ["version", "units", "up", "nodes", "meshes", "materials", "clips"]);
   check(doc.version === 1 && doc.units === "m" && doc.up === "Y", "scene", "expected v1, metres, Y up");
   const meshes = table(doc.meshes, "meshes", ["positions", "indices"], ["normals", "uv"]);
-  const materials = table(doc.materials, "materials", ["baseColor", "metallic", "roughness"], ["baseColorPng","opacity","emission"]);
+  const materials = table(doc.materials, "materials", ["baseColor", "metallic", "roughness"], ["baseColorPng","opacity","emission","emissionStrength","clearcoat","clearcoatRoughness","transmission","anisotropy"]);
   const nodes = table(doc.nodes, "nodes", ["parentId", "transform"], ["meshId", "materialId"]);
-  const clips = table(doc.clips, "clips", ["durationMs", "loop", "tracks"], ["motion"]);
+  const clips = table(doc.clips, "clips", ["durationMs", "loop", "tracks"], ["motion", "meshSamples"]);
   for (const [id, item] of meshes) mesh(item, "meshes." + id);
   for (const [id, item] of materials) {
     const p = "materials." + id;
@@ -177,6 +188,13 @@ export function validateScene(value: unknown): Scene {
     factor(item.roughness, p + ".roughness");
     if(item.opacity!==undefined)factor(item.opacity,p+".opacity");
     if(item.emission!==undefined)vector(item.emission,p+".emission","baseColor");
+    for (const key of ["clearcoat","clearcoatRoughness","transmission","anisotropy"])
+      if (item[key] !== undefined) factor(item[key], p+"."+key);
+    if (item.clearcoatRoughness !== undefined) check(item.clearcoat !== undefined, p, "missing clearcoat");
+    if (item.emissionStrength !== undefined) {
+      const strength = scalar(item.emissionStrength,p+".emissionStrength");
+      check(item.emission !== undefined && strength >= 0 && Number.isFinite(Math.fround(strength)), p, "invalid emission strength");
+    }
     if (item.baseColorPng !== undefined) validatePng(item.baseColorPng, p + ".baseColorPng");
   }
   for (const [id, item] of nodes) {
@@ -187,13 +205,38 @@ export function validateScene(value: unknown): Scene {
     if (item.meshId !== undefined || item.materialId !== undefined) {
       check(meshes.has(identifier(item.meshId, p + ".meshId")), p, "unknown mesh");
       check(materials.has(identifier(item.materialId, p + ".materialId")), p, "unknown material");
-      if (materials.get(item.materialId as string)!.baseColorPng)
-        check(meshes.get(item.meshId as string)!.uv, p, "textured mesh requires UVs");
+      const finish = materials.get(item.materialId as string)!;
+      if (finish.baseColorPng || finish.anisotropy)
+        check(meshes.get(item.meshId as string)!.uv, p, "textured or directional mesh requires UVs");
     }
   }
   hierarchy(nodes);
   for (const [id, item] of clips) {
     clip(item, "clips." + id, nodes);
+    if (item.meshSamples !== undefined) {
+      const path = "clips." + id + ".meshSamples";
+      const seen = new Set<string>();
+      const samples = list(item.meshSamples, path);
+      check(samples.length, path, "empty deformation cache");
+      for (const sample of samples) {
+        const entry = record(sample, path, ["meshId", "timesMs", "positions"]);
+        const meshId = identifier(entry.meshId, path);
+        const target = meshes.get(meshId);
+        check(target && !seen.has(meshId), path, "missing or duplicate mesh");
+        seen.add(meshId);
+        const times = list(entry.timesMs, path), values = list(entry.positions, path);
+        check(times.length && times.length === values.length, path, "missing vertex samples");
+        let prev = -1;
+        for (let i = 0; i < times.length; i++) {
+          const t = scalar(times[i], path);
+          check(t > prev && t >= 0 && t <= (item.durationMs as number), path, "invalid time");
+          prev = t;
+          const row = list(values[i], path);
+          check(row.length === (target.positions as number[]).length, path, "vertex count mismatch");
+          for (const v of row) check(Number.isFinite(Math.fround(scalar(v, path))), path, "vertex overflow");
+        }
+      }
+    }
     if (item.motion !== undefined)
       validateMotion(nodes as unknown as Map<string, SceneNode>, item as unknown as Clip, "clips." + id);
   }
