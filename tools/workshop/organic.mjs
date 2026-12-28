@@ -6,6 +6,7 @@ import {buildGuide,applyBuild} from "./creative-build.mjs";
 import {types} from "node:util";
 import {portraitPolicy,regionCatalog,regionPatch,measurePortrait,bindPortrait,checkRegion,checkDetail} from "./portrait.mjs";
 import {DatabaseSync} from "node:sqlite";
+import {registeredBuilder} from "./registered.mjs";
 import {createProduction} from "../../dist/index.js";
 import {validateWorld} from "../offline/film-plan.mjs";
 import {contextFor} from "../organic/review.mjs";
@@ -183,6 +184,11 @@ function parameters(builder,input,stage,available){
   return values;
 }
 async function compile(builder,params,stage,portraitVersion=2,available=builders) {
+  if(builder==="registeredPortrait"){
+    const source=available.get(builder);
+    check(source,"No registered portrait grant");
+    return source.compile(params);
+  }
   const options=parameters(builder,params,stage,available);
   if(stage?.resolve)stage=await stage.resolve(options);
   // Lighting belongs to the shot. The identity and pose builders reject non-anatomical keys.
@@ -280,9 +286,12 @@ async function compile(builder,params,stage,portraitVersion=2,available=builders
   }};
 }
 
-export function openOrganicWorkshop({database,scope,brief,references,stage,allowModeling=false,creativeAuthoring=false,portraitGrant,capture}){
+export function openOrganicWorkshop({database,scope,brief,references,stage,allowModeling=false,creativeAuthoring=false,portraitGrant,capture,registered}){
   check(!capture||(!portraitGrant&&!stage),"Conflicting capture scopes");
-  const sources=capture?new Map([["capture",{...capture,params:{...capture.params,...studio}}]]):builders;
+  const portrait=registered===undefined?null:registeredBuilder(registered);
+  check(!portrait||(!capture&&!stage&&!portraitGrant&&!creativeAuthoring),"Conflicting registered portrait scopes");
+  const sources=portrait?new Map([["registeredPortrait",portrait]]):
+    capture?new Map([["capture",{...capture,params:{...capture.params,...studio}}]]):builders;
   check(typeof creativeAuthoring==="boolean"&&(!creativeAuthoring||
     (allowModeling===true&&!stage&&!portraitGrant)),"Creative Workshop requires an independent authoring grant");
   const available=creativeAuthoring?new Map([...sources].map(([id,b])=>[id,
@@ -292,7 +301,7 @@ export function openOrganicWorkshop({database,scope,brief,references,stage,allow
   const writable=allowModeling===true;
   const context=()=>{stage?.current();return contextFor(references,scope,brief);};
   context();
-  const lock=key({scope,brief,refs:references.lock,...(creativeAuthoring?{workshop:1}:{}),...(capture?{capture:capture.lock}:{}),...(stage?{placement:stage.lock}:{})});
+  const lock=key({scope,brief,refs:references.lock,...(portrait?{registered:portrait.lock}:{}),...(creativeAuthoring?{workshop:1}:{}),...(capture?{capture:capture.lock}:{}),...(stage?{placement:stage.lock}:{})});
   const db=new DatabaseSync(database,{readOnly:!writable});
   const appId=0x4f524731;
   try{
@@ -315,6 +324,8 @@ export function openOrganicWorkshop({database,scope,brief,references,stage,allow
     check(key(record)===row.checksum&&record.context===lock&&record.intent===row.intent&&
       record.revision===row.revision&&record.id===row.id&&record.request===row.request,
       "Organic receipt mismatch");
+    if(portrait)check(record.status==="unreviewed"&&record.builder==="registeredPortrait"&&
+      key(portrait.compile(record.params).proof)===key(record.proof),"Registered recipe mismatch");
     return record;
   }
   function revision(id,n){
@@ -342,9 +353,10 @@ export function openOrganicWorkshop({database,scope,brief,references,stage,allow
       check(id===grant.id&&receipt.builder==="humanoid","Portrait access not granted");
       if(receipt.portrait)permitted(receipt);
     }
-    const {film,world,proof,measured}=await compile(receipt.builder,receipt.params,stage,receipt.portrait?.version??1,available);
+    const {film,world,proof,measured,options}=await compile(receipt.builder,receipt.params,stage,receipt.portrait?.version??1,available);
     context();
     check(key(proof)===key(receipt.proof),"Builder drift, cannot reproduce saved organic revision");
+    if(portrait)return {receipt,options};
     if(measured){
       // Legacy rows remain byte-for-byte unchanged. Derive the same lineage on
       // every read only after the original bake has passed its proof check.
@@ -368,6 +380,7 @@ export function openOrganicWorkshop({database,scope,brief,references,stage,allow
         }))
         .filter(({id,description,params})=>{
           const terms=[id,description,...Object.keys(params)];
+          if(portrait)terms.push(...Object.values(params).map(p=>p.description));
           if(id==="humanoid"&&writable)terms.push(...Object.keys(regions),
             ...Object.values(regions).flatMap(r=>r.controls.map(c=>params[c].description)));
           return terms.join(" ").toLowerCase().includes(query.toLowerCase());
@@ -395,7 +408,7 @@ export function openOrganicWorkshop({database,scope,brief,references,stage,allow
       return permitted(saved);
     }
     const scoped=name==="region",creating=name==="create";
-    check(writable&&(scoped||(!grant&&(creating||name==="parameters"))),"Operation not granted");
+    check(writable&&((scoped&&!portrait)||(!grant&&(creating||name==="parameters"))),"Operation not granted");
     const input=fields(args,["id","request","base",...(scoped?
       ["target","region","control","unit","expected","value"]:["params",...(creating?["builder"]:[])])]);
     const {id,base,request}=input;
@@ -406,14 +419,14 @@ export function openOrganicWorkshop({database,scope,brief,references,stage,allow
     const values=scoped?regionPatch(input,baseline.portrait,grant,builders.get(builder).params):
       creating&&!Object.hasOwn(input,"params")?{}:input.params;
     const patch=parameters(builder,values,stage,available);
-    const params={...baseline?.params,...patch};
+    const params={...portrait?.baseline,...baseline?.params,...patch};
     const intent=key({name,id,base,builder,patch,...(scoped?{target:input.target}: {})});
     const old=previous(id,base,request,intent);
     if(old)return old;
     if(baseline)check(key(params)!==key(baseline.params),"No parameter change");
     const {proof,measured}=await compile(builder,params,stage,baseline?.portrait?.version,available);
     context();
-    if(baseline)check(proof.filmSha256!==baseline.proof.filmSha256||
+    if(baseline)check((portrait&&proof.recipeSha256!==baseline.proof.recipeSha256)||proof.filmSha256!==baseline.proof.filmSha256||
       proof.worldSha256!==baseline.proof.worldSha256,"No production change");
     const record={id,revision:base+1,base,request,intent,context:lock,builder,params,proof,
       status:"unreviewed",referencesReady:references.ready};

@@ -1,0 +1,11 @@
+import {readFileSync as read,writeFileSync} from "node:fs";
+import {fileURLToPath} from "node:url";
+import {resolve} from "node:path";
+import {createRequire} from "node:module";
+const [web,target,mode]=process.argv.slice(2);
+if(!target||!["--check","--write"].includes(mode))throw Error("Expected web-folder output.js --check or --write");
+const esbuild=createRequire(resolve(web,"package.json"))("esbuild");
+const license=read(new URL("../../node_modules/three/LICENSE",import.meta.url),"utf8");
+const {outputFiles:[file]}=esbuild.buildSync({entryPoints:[fileURLToPath(new URL("./browser.mjs",import.meta.url))],bundle:true,format:"esm",platform:"browser",target:"es2022",minify:true,banner:{js:"/*!\n"+license+"\n*/"},write:false});
+if(mode==="--write")writeFileSync(target,file.contents);
+else if(!read(target).equals(file.contents))throw Error("Portrait engine differs from Foundry sources");

@@ -72,8 +72,10 @@ function controls(options){
   return c;
 }
 
-export function buildCharacter(options={}){
-  const source=controls(options), c=reconstruct(source), model=anatomy(c), surfaces=new Map();
+export function buildCharacter(options={},production=null){
+  if(production&&(![production.lidCover,production.alarSoftness].every(x=>Number.isFinite(x)&&x>=0&&x<=1)))
+    throw Error("Invalid anatomical settings");
+  const source=controls(options), c=production?{...reconstruct(source),production}:reconstruct(source), model=anatomy(c), surfaces=new Map();
   const part=id=>{
     if(!surfaces.has(id))surfaces.set(id,new Surface());
     return surfaces.get(id);

@@ -38,8 +38,14 @@ for (const file of files) {
 }
 for (const [file, expected] of Object.entries(notices))
   assert.equal(sha(text(file).replaceAll("\r\n", "\n").trim()), expected, "License changed: " + file);
+// A distributable source package has no private verifier. Reject autonomy
+// claims here instead of accepting a hand-written pass in package metadata.
+const autonomousCapabilities = await releaseScope({ claims: pkg.autonomousCapabilities });
+assert.equal(autonomousCapabilities.verified.length, 0);
+assert.equal(autonomousCapabilities.fully_integrated, false);
+assert(autonomousCapabilities.unqualifiedByDefault.length > 0);
 const evidence = {
-  autonomousCapabilities: await releaseScope(),
+  autonomousCapabilities,
   commit: git("rev-parse", "HEAD"), tree: git("rev-parse", "HEAD^{tree}"), source: hashes,
   package: pkg.name, version: pkg.version, license: pkg.license, runtimeDependencies: [],
   tools: { node: process.version, npm: npm(["--version"]), tsc: node(["node_modules/typescript/bin/tsc", "-v"]),
@@ -118,6 +124,8 @@ try {
   writeFileSync(report, JSON.stringify(evidence, null, 2) + "\n");
   console.log("Verified", pkg.version, contents.length, "files at", evidence.commit, "SHA-256", digest);
   console.log("Clean offline install, declarations, exports and", snippets.length, "README examples passed.");
+  console.log(autonomousCapabilities.unqualifiedByDefault.length,
+    "inventoried capabilities require private verification. No autonomous capability certified.");
   console.log("Local evidence:", report);
 } finally {
   rmSync(scratch, { recursive: true, force: true });

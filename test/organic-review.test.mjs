@@ -91,6 +91,9 @@ test("locked brief, scoped copy and time-coded review survive restart, restore a
   const config=join(dir,"plan.json");
   await writeFile(config,JSON.stringify(plan));
   const report=await reportTrials(["A","B"],[{id:"A",folder,plan:config,references:await resolve()}]);
+  assert.equal(report.acceptedWithoutIntervention,1);
+  assert.equal(report.qualification.fully_integrated,false);
+  assert.equal(report.qualification.outstanding.length,7);
   assert.equal(report.autonomous,1);assert.equal(report.rows[1].status,"missing");
   const previous=await reopened.restore("retake requested");
   assert.equal(previous.retained,proof.id);

@@ -127,7 +127,10 @@ export function eyelids(part,c,model,closed=0,lookY=0,smile=0,horizontal=null){
         const cover=(c.referenceFit||0)*(upper?
           -.83*g((u-.53-offset*.65)/.38)+.24*cos(u*PI):
           .38*g((u-.59)/.32)-.26*cos(PI*u));
-        const rest=upper?Math.max(guard,marginHeight+cover):Math.min(-guard,marginHeight+cover);
+        // Preserve the canthi and the shared seal. Move the relaxed tarsal
+        // margins along the globe, including the wet edge and lash roots.
+        const drape=(c.production?.lidCover??0)*g((u-.49)/.38);
+        const rest=upper?Math.max(guard,marginHeight+cover-1.22*drape):Math.min(-guard,marginHeight+cover+.56*drape);
         return edge+arc*mix(rest,seal,closed);
       }
       const seal=-1.76+(c.expression||anatomy?0:(upper?-.08:.08)*(1-response));

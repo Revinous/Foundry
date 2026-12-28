@@ -188,15 +188,27 @@ Use archived recipes and independent fixtures to test mechanics without a provid
 
 ## Qualification for autonomous use
 
-A listed operation is available for experimentation within its grant. Claim autonomous integration only with all five checks for that operation and implementation.
+A listed operation is available for experimentation within its grant. Autonomous completion requires seven checks per operation, exact implementation digest and model. Different controls on one builder cannot inherit each other's proof.
 
-1. The host can rebuild the operation from its pinned inputs.
-2. The model selected it through live discovery, with no supplied edit.
-3. The approved host executed it and produced a changed, bound artifact.
-4. An independent comparison preferred the result to its predecessor. Ties retain the predecessor.
-5. The same implementation and model improved a different, independently sourced subject in a separate study. Check provenance independently. A different file or mesh digest alone cannot establish a new subject.
+| Required stage | Verified fact in one run |
+| --- | --- |
+| implementation | Rebuild the pinned implementation from source inputs. `source` and `rebuilt` equal the implementation digest. |
+| discovery | A live model selected the operation without a supplied edit. Bind the returned `catalog` and `selection` digests and verify `unaided`. |
+| understanding | Verify the same `selection`, its `rationale` and observed respect for `limitations` against the actual schema. |
+| execution | A valid `grant` allowed the same `selection` to produce different `before` and `after` artifacts. Require `isolated` attribution. |
+| observation | Bind the exact `after` artifact to its `render` and the model's `inspection` of that render. |
+| refinement | Bind `before`, `after`, `render`, `review` and `retained`. Verify an `independent` verdict of `improved`. Ties and losses keep the predecessor. |
+| persistence | Verify that `reopened`, `restart` and `handoff` reproduce `after` with zero `duplicateCalls`. |
 
-The source release inventory in `tools/qualification.mjs` defaults to unqualified. Keep receipts outside the public repository. The host must validate them before reporting a result. A forced recipe, a self-assessment, or a combined edit with ambiguous attribution cannot qualify a capability. A still preference does not establish photographic quality or motion.
+Call `integrationStatus({capability, implementation, model}, receiptHashes, resolve)` in `tools/qualification.mjs`. The synchronous host resolver must authenticate the original receipts, their lineage, authority, grant, provider usage and independent subject provenance. Return a normalized fact with `receipt` matching the requested digest, the three binding fields, `run`, `subject`, `stage` and the stage fields above. Use lowercase SHA-256 for the receipt IDs and all artifact identifiers. Keep the rationale and limitations as text. Only the host can attest the three boolean predicates. Reject unsupported conclusions before projection. Never pass an agent-authored summary as the resolver's output.
+
+One complete run still needs generalization. Require all seven gates for another independently sourced subject in a different run. A second angle or a different file digest does not prove a second subject. Inspect `outstanding` for the best individual run and `generalized` before reporting progress. Use `fully_integrated` as the sole completion result. Still preferences do not establish photographic quality or motion.
+
+Use `releaseScope({claims, implementation, model, resolve})` for a private catalog check. Each claim has one `capability` and its `receipts` digest list. Unknown, repeated and unsupported claims fail. Operations absent from claims stay open. The inventory covers the source Workshop and its advertised controls, including separately granted builders. It does not grant permission, infer installation or certify hidden provider features. The public release check supplies no private verifier, rejects package-level `autonomousCapabilities` claims and records zero autonomous passes even when packaging succeeds. Keep private receipts outside the public repository.
+
+Read-only tools can contribute to a parent task. Verify that the returned information enabled an attributable improvement to that task without mutating the inspected source. A discovery response on its own cannot qualify a tool. A trial report's legacy `autonomous` count measures runs accepted without human intervention only. Neither it nor a completed Humans log can replace a capability receipt. Both expose a separate `qualification` record with all gates open until an evidence-bearing host evaluates them.
+
+Where the private engine is present, `privateCanvasScope()` verifies its authority inventory and applies the same gate to the advertised creative controls. Its implementation binding covers that registry including source digests. Keep that report local. A public source release excludes the private inventory entirely.
 
 ### Registered capture builder
 

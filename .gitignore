@@ -7,3 +7,7 @@
 coverage/
 /release-evidence/
 /.playground/
+# Local user-provided model data and generated head caches
+*.fhead
+[Ff][Ll][Aa][Mm][Ee]*.pkl
+[Ff][Ll][Aa][Mm][Ee]*.zip

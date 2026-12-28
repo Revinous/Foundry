@@ -9,22 +9,8 @@ import {check,bytes,key,digest} from "../organic/evidence.mjs";
 const scalar=(minimum,maximum,initial,description,capability="skinResponse")=>
   ({type:"number",minimum,maximum,initial,description,capability});
 
-export async function registeredCapture(root,config){
-  const g=config.capture;
-  check(config.builder==="capture" && !config.portraitGrant && !config.placements?.length &&
-    g?.scope===config.scope && g.derive===true && digest(g.master) &&
-    Number.isFinite(Date.parse(g.expires)) && Date.parse(g.expires)>Date.now(),"Capture not authorized");
-  const source=await bytes(join(root,"capture.json"),g.master);
-  const original=capturePortrait(source,g.master);
-  const mesh=original.scene.meshes[0];
-  const identity=key({positions:mesh.positions,indices:mesh.indices});
-  let reg={digest:g.master};
-  if(g.registration!==undefined){
-    check(digest(g.registration),"Invalid measurement pin");
-    reg=JSON.parse(await bytes(join(root,"registration.json"),g.registration));
-    check(reg.digest===g.master&&Object.keys(reg).every(k=>["digest","eyes","color"].includes(k)),
-      "Unbound registration");
-  }
+// A fresh inventory descriptor. Real discovery always uses the validated registration.
+export function captureControls(reg={}){
   const params={
     roughness:scalar(.1,.95,.52,"Surface roughness. Higher broadens highlights."),
     reliefMm:scalar(0,2,.36,"Strength of the measured skin height texture in mm. Zero disables it."),
@@ -42,6 +28,26 @@ export async function registeredCapture(root,config){
     params.contact={enum:["original","fitted"],initial:"original",capability:"lidContact",
       description:"Fitted traces measured eyelid junctions and enables tearFilm. Original keeps the legacy rim."};
   }
+  return params;
+}
+
+export async function registeredCapture(root,config){
+  const g=config.capture;
+  check(config.builder==="capture" && !config.portraitGrant && !config.placements?.length &&
+    g?.scope===config.scope && g.derive===true && digest(g.master) &&
+    Number.isFinite(Date.parse(g.expires)) && Date.parse(g.expires)>Date.now(),"Capture not authorized");
+  const source=await bytes(join(root,"capture.json"),g.master);
+  const original=capturePortrait(source,g.master);
+  const mesh=original.scene.meshes[0];
+  const identity=key({positions:mesh.positions,indices:mesh.indices});
+  let reg={digest:g.master};
+  if(g.registration!==undefined){
+    check(digest(g.registration),"Invalid measurement pin");
+    reg=JSON.parse(await bytes(join(root,"registration.json"),g.registration));
+    check(reg.digest===g.master&&Object.keys(reg).every(k=>["digest","eyes","color"].includes(k)),
+      "Unbound registration");
+  }
+  const params=captureControls(reg);
   async function build(p){
     const {repair,balance,wetMm,contact,tearFilm,...skin}=p;
     check(!balance||repair>0,"Tone correction requires active repair");

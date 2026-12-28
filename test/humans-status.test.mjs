@@ -49,3 +49,11 @@ test("missing criteria, bad evidence and blanket signoffs cannot close work",()=
   assert.throws(()=>progress(baseline.replace("| G08 |","| omitted |")));
   assert.throws(()=>progress(baseline.slice(0,baseline.lastIndexOf("\n"))));
 });
+
+test("even a fully marked log is not a capability receipt",()=>{
+  const all=Array.from({length:12},(_,n)=>"G"+String(n+1).padStart(2,"0")).join(",");
+  const [row]=progress(baseline+event(all,"verified",hash));
+  assert.equal(row.pending.length,0);
+  assert.equal(row.qualification.fully_integrated,false);
+  assert.equal(row.qualification.outstanding.length,7);
+});

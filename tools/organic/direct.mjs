@@ -12,6 +12,11 @@ export async function direct(root, config, request) {
   const {brief,scope,builder,placements=[],entries=[],byteLimit,referenceIds=[]}=config;
   check(!config.assets?.length,"Register references with a scoped library");
   check((builder==="capture")===(config.capture!==undefined),"Missing or unexpected scan grant");
+  const registered=config.registered;
+  check((builder==="registeredPortrait")===(registered!==undefined),"Missing or unexpected registered portrait grant");
+  if(registered!==undefined)check(registered&&typeof registered==="object"&&
+    !config.creativeAuthoring&&!config.portraitGrant&&!placements.length&&!entries.length&&!referenceIds.length,
+    "Conflicting registered portrait scopes");
   const capture=builder==="capture"?await (await import("../workshop/capture.mjs")).registeredCapture(root,config):undefined;
   const inventory=entries.length?library({scope,entries,byteLimit}):null;
   if(request.action==="search"){
@@ -36,12 +41,16 @@ export async function direct(root, config, request) {
   try {
     check(supplied.length===references.records.length,"Missing, expired or ambiguous local reference");
     const canWrite=config.authoring===true;
-    host=openOrganicWorkshop({database:join(root,"workshop.db"),scope,brief,references,stage,allowModeling:canWrite,creativeAuthoring:config.creativeAuthoring,portraitGrant:config.portraitGrant,capture});
+    host=openOrganicWorkshop({database:join(root,"workshop.db"),scope,brief,references,stage,allowModeling:canWrite,creativeAuthoring:config.creativeAuthoring,portraitGrant:config.portraitGrant,capture,registered});
     const catalog=await host.call("discover",request.action==="discover"?{query:request.query}:{});
     const spec=catalog.builders.find(x=>x.id===builder);
     check(spec,"Unavailable builder");
-    const identity=key({spec,brief,scope,...(capture?{capture:capture.lock}:{}),lock:references.lock,...(config.portraitGrant?{grant:config.portraitGrant}:{}),...(stage?{placement:stage.lock}:{})});
-    if(request.action==="discover")return {builder:spec,identity,...(capture?{subject:capture.identity}:{}),...(builder==="humanoid"&&catalog.regions?{regions:catalog.regions}:{}),references:{...catalog.references,...(stage?{placed:placements.map(p=>p.id),placement:stage.lock}:{})}};
+    const identity=key({spec,brief,scope,...(registered?{registered:key(registered)}:{}),...(capture?{capture:capture.lock}:{}),lock:references.lock,...(config.portraitGrant?{grant:config.portraitGrant}:{}),...(stage?{placement:stage.lock}:{})});
+    if(request.action==="discover")return {builder:spec,identity,...(registered?{
+      operations:canWrite?["discover","author","inspect","bake"]:["discover","inspect","bake"],
+      status:"Bakes return a candidate recipe. Host must verify source digests, render and review it. "+
+        (registered.views?"Verified multi-view geometry is already applied to the master.":"No calibrated multi-view observations are attached.")
+    }:{}),...(capture?{subject:capture.identity}:{}),...(builder==="humanoid"&&catalog.regions?{regions:catalog.regions}:{}),references:{...catalog.references,...(stage?{placed:placements.map(p=>p.id),placement:stage.lock}:{})}};
     const {id,revision,action,edit,identity:catalogId,...input}=request;
     check(catalogId===identity,"Rediscover this exact scope before editing");
     check(["author","region","inspect","bake"].includes(action),"Unknown operation");
@@ -65,6 +74,10 @@ export async function direct(root, config, request) {
       const result=await host.call(scoped?"region":revision?"parameters":"create",operation);
       return {revision:result.revision,proof:result.proof,status:result.status,
         ...(result.portrait?{portrait:result.portrait}:{})};
+    }
+    if(registered){
+      check(!Object.keys(input).length&&edit===undefined,"Unknown registered bake field");
+      return await host.bake(id,revision);
     }
     const {film,world,receipt}=await host.bake(id,revision);
     check(receipt.builder===builder&&sha(film)===receipt.proof.filmSha256,"Mismatched bake");

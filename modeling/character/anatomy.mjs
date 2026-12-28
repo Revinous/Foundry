@@ -137,7 +137,16 @@ export function anatomy(c){
     const cushion=1.73*q(13,-53,9,6)+1.58*q(0,-65,16,6)
       -.91*q(0,-70,14,3.3)+1.76*q(29,-46,15,16)-.62*q(25,-57,3.4,5.6);
     const retainTip=1-q(0,-33,2.81,2.45);
-    return surface+c.portraitAnatomy*(orbit+alar+cushion)*retainTip*smooth((y+85)/12);
+    // Avoid stacking several independent narrow depressions at the ala.
+    // Blend the sill and lateral cartilage onto one continuous dome.
+    const sculpt=surface+c.portraitAnatomy*(orbit+alar+cushion)*retainTip*smooth((y+85)/12);
+    if(!c.production)return sculpt;
+    const w=c.production.alarSoftness;
+    const shell=topography+ridge+cupid+uneven+arch-eye+canthus+tip+
+      9.3*q(10.7*n,-34,7.3*n,7.6)+4.1*q(0,-40,3.4,5.3)-
+      4.2*q(nostril,-38.3+.28*(a-nostril),3.9*n,2.45)-
+      1.35*q(16.8*n,-35,2.8,6.2)-.5*nasolabial;
+    return mix(sculpt,shell,w*q(10*n,-36,12.5,9));
   }
   // Smooth the alar dome using the same physical field at both mesh
   // densities. Keep the nasal landmark by restoring only the low-frequency
@@ -208,7 +217,8 @@ export function cranium(part,c,model){
         const old=mix(-39.7+2.3*sin(PI*t)-t*.36,-39.25+1.34*t+.39*sin(PI*t)+s*.13,c.portraitAnatomy);
         const line=mix(old,-39.1+.38*s+.7*run-.48*run*run,c.facialPlanes||0);
         const y=mix(line,-38.9+.28*s+.24*(Math.abs(x)/c.noseWidth-8),c.nasalForm);
-        return [x,y,z(x,y)+mix(.12-1.35*(c.facialPlanes||0),-.08,c.nasalForm)];
+        const arch=(c.production?.alarSoftness??0)*(.78*sin(PI*t)-.14);
+          return [x,y+arch,z(x,y+arch)+mix(.12-1.35*(c.facialPlanes||0),-.08,c.nasalForm)];
       }
       const x=s*(4.3+7.75*t)*c.noseWidth,y=mix(-39.7+2.3*sin(PI*t)-t*.36,
         -39.25+1.34*t+.39*sin(PI*t)+s*.13,c.portraitAnatomy);
@@ -218,7 +228,7 @@ export function cranium(part,c,model){
         return [x,line,z(x,line)+.12-1.35*depth];
       }
       return [x,y,z(x,y)+.12];
-    },t=>(.1+(.92+.38*c.portraitAnatomy)*sin(PI*t))*(1-.65*(c.facialPlanes||0))*(1+.29*(c.nasalForm||0)),19,7);
+    },t=>(.1+(.92+.38*c.portraitAnatomy)*sin(PI*t))*(1-.65*(c.facialPlanes||0))*(1+.29*(c.nasalForm||0))*(1+.75*(c.production?.alarSoftness??0)),19,7);
     if(c.jewelry){
       const gold=part("gold");
       gold.oval([s*69,-31,9],[2.24,2.24,2.24]);

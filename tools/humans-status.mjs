@@ -1,4 +1,5 @@
 // Read-only progress projection. The private consumer verifies the actual receipts.
+import {integrationStatus} from "./integration-status.mjs";
 import {readFileSync} from "node:fs";
 import {pathToFileURL} from "node:url";
 import assert from "node:assert/strict";
@@ -40,12 +41,14 @@ export function progress(markdown){
     const item=entries.get(id);
     assert(item,"Missing checkpoint for "+id);
     const pending=gates.filter(g=>item.checks[g].state!=="verified");
-    return {...item,pending};
+    // A log entry records reported state, never an authenticated receipt.
+    return {...item,pending,qualification:integrationStatus()};
   });
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const items=progress(readFileSync(new URL("../docs/HUMANS.md",import.meta.url),"utf8"));
+  console.log("No autonomous passes certified by this log. Host evidence required for "+items[0].qualification.outstanding.join(", ")+".");
   const open=items.reduce((total,item)=>total+item.pending.length,0);
   console.log(open+" of "+items.length*gates.length+" checks open. Recorded states only. Inspect receipts before relying on them.");
   for(const item of items){

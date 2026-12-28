@@ -104,3 +104,85 @@ test("a dark streak has stronger follicle support than isolated pigment",()=>{
  dot(5);dot(7);assert.equal(score(),98);
  assert.throws(()=>markSupport(a,"wrong",4,4),/detail/);
 });
+
+import {reconstructPairs} from "../modeling/character/polarized.mjs";
+function rigTrial(){
+ const files=new Map(),approved=new Map(),q=sample(),subject=captureDigest(bytes("rig subject"));
+ Object.assign(q,{format:"foundry-polarized/1",kind:"fixture",subject,space:"linear-rectified",holdout:2});
+ q.cameras.forEach((cam,i)=>{
+   delete cam.frame;
+   const id="lens-"+i,width=80,height=60;
+   Object.assign(cam,{id,width,height,fx:130,fy:130,cx:40,cy:30});
+   const o=q.tracks[0].observations[i];
+   o.pixel=o.pixel.map(v=>v/10);
+   o.cross=[0,0,0];o.width=.98; // Decoys must not influence measured pixels.
+   for(const [role,code] of [["cross",6100],["parallel",9100],["lobe",24576]]){
+     const sensor=role!=="lobe",channels=sensor?3:1;
+     const data=Buffer.alloc(width*height*channels*2);
+     for(let j=0;j<data.length;j+=2)data.writeUInt16LE(code+i,j);
+     const b=PNG.sync.write({width,height,data},{colorType:sensor?2:0,inputColorType:sensor?2:0,
+       inputHasAlpha:false,bitDepth:16});
+     const image=captureDigest(b);
+     files.set(image,b);
+     approved.set(image,{source:master,camera:id,kind:"fixture",role,origin:image,subject});
+     cam[role]=sensor?{image,black:[100,100,100],white:[20100,20100,20100]}:image;
+   }
+ });
+ const build=(fixture=true)=>reconstructPairs(src,bytes(q),{files,approved,pin:captureDigest(bytes(q)),master,subject,fixture});
+ return {build,q,files,approved};
+}
+test("16 bit calibrated captures recover known relief, diffuse, polarized residual and width",()=>{
+ const {build}=rigTrial(),r=build(),s=r.evidence.samples[0];
+ assert.equal(r.evidence.kind,"fixture");
+ assert.ok(Math.abs(s.offsetMm-.4)<.0001 && s.surfaceHeldPx<.001);
+ assert.ok(Math.abs(s.diffuse[0]-.60005)<.0001 && Math.abs(s.specular[0]-.15)<.0001);
+ assert.ok(Math.abs(s.width-.375)<.0001);
+ assert.equal(r.evidence.registration.roots,"unmeasured");
+ assert.notDeepEqual(r.scene.materials[0].baseColorPng,[...png]);
+ assert.ok(r.world.skinOptics.skin.reflection.values.some(v=>v<65));
+ assert.ok(r.world.skinOptics.skin.reflection.values.some(v=>v===70));
+ validateWorld(r.scene,r.world);
+});
+test("raw capture rejects stale files, subject mixing, clipped samples, missing width and false production claims",()=>{
+ for(const change of [
+   ({files})=>{files.values().next().value[1]^=1},
+   ({approved})=>{approved.values().next().value.subject=master},
+   ({q})=>{q.cameras[1].cross.white[0]=6000},
+   ({q})=>{delete q.cameras[2].lobe},
+   ({q})=>{q.tracks[0].observations.pop()},
+   ({q})=>{q.cameras[1].parallel=q.cameras[0].parallel},
+   ({q})=>{q.cameras[2].parallel.white=[11000,11000,11000]}
+ ]){
+   const r=rigTrial();change(r);assert.throws(()=>r.build(),/Capture|stereo/);
+ }
+ assert.throws(()=>rigTrial().build(false),/definition/);
+});
+
+import {registeredPairs} from "../modeling/character/polarized.mjs";
+import {bindPairedSkin} from "../viewer/paired-skin.mjs";
+import * as THREE from "three";
+test("paired response stays on the registered rig after reopening and refuses a foreign rig",()=>{
+ const {files,approved,q}=rigTrial();
+ const source=bytes({head:{scene:{meshes:[mesh]}}});
+ q.source=captureDigest(source);
+ for(const item of approved.values())item.source=q.source;
+ const build=()=>registeredPairs(source,bytes(q),{files,approved,subject:q.subject,fixture:true,
+   master:q.source,pin:captureDigest(bytes(q))});
+ const {receipt,output}=build(),head=JSON.parse(output).head;
+ assert.equal(receipt.output,captureDigest(output));
+ assert.deepEqual(mesh,head.scene.meshes[0]);
+ const g=new THREE.BufferGeometry();
+ g.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+ bindPairedSkin(THREE,g,head.pairedSkin);
+ assert.equal(g.attributes.pairedColor.getW(4),1);
+ assert.equal(g.attributes.pairedColor.getW(3),0);
+ assert.ok(Math.abs(g.attributes.pairedResponse.getW(4)-.375)<.0001);
+ g.setIndex(mesh.indices);
+ bindPairedSkin(THREE,g,head.pairedSkin);
+ assert.ok(g.attributes.pairedColor.getW(4)>0 && g.attributes.pairedColor.getW(4)<.1);
+ assert.equal(g.attributes.pairedColor.getW(3),0);
+ assert.ok(Math.abs(g.attributes.pairedResponse.getW(4)/g.attributes.pairedColor.getW(4)-.375)<.0001);
+ assert.throws(()=>bindPairedSkin(THREE,g,[...head.pairedSkin,...head.pairedSkin]),/sample/);
+ approved.values().next().value.source=master;
+ assert.throws(build,/unapproved/);
+});

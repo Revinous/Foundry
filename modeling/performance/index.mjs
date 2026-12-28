@@ -5,6 +5,7 @@ import { anthropometry,sides,times,metres,sampleAction,rotation,loadAt } from ".
 import { smooth } from "../character/surface.mjs";
 import { wardrobe,sleeve,fitKnit } from "./tailor.mjs";
 import { digit,stage,palmSample } from "./props.mjs";
+import {checkRespiration,applyRespiration} from "./respiration.mjs";
 
 const limits={naturalPose:[0,1],load:[0,1],tailoring:[0,1],drape:[0,1],weightShift:[0,1],height:[1.53,1.98],legRatio:[.96,1.04],armRatio:[.96,1.08],
   lift:[.09,.225],step:[.229,.32],platform:[-.085,.085],rise:[0,.08],durationMs:[2000,10000]};
@@ -12,8 +13,9 @@ function validate(input){
   const defaults={version:1,naturalPose:0,variant:"amber",detail:"preview",action:"carry",height:1.72,legRatio:1,load:0,
     gripStyle:"straight",tailoring:0,drape:0,weightShift:0,armRatio:1,step:.28,platform:.025,rise:.025,lift:.161,durationMs:2600,face:{}};
   const c=structuredClone({...defaults,...input});
-  if(Object.keys(c).some(k=>!Object.hasOwn(defaults,k)) || c.version!==1 || c.action!=="carry")
+  if(Object.keys(c).some(k=>k!=="respiration"&&!Object.hasOwn(defaults,k)) || c.version!==1 || c.action!=="carry")
     throw Error("Unknown performance controls");
+  if(Object.hasOwn(c,"respiration"))checkRespiration(c.respiration);
   for(const [name,[min,max]] of Object.entries(limits))
     if(!Number.isFinite(c[name]) || c[name]<min || c[name]>max)throw Error("Invalid "+name);
   if(!["straight","wrapped"].includes(c.gripStyle))throw Error("Invalid grip style");
@@ -193,6 +195,7 @@ export function buildPerformance(options={}){
   const person=buildCharacter({version:1,gaze:{point:[205,-280,900]},glance:{point:[170,-336,940]},
     ...c.face,variant:c.variant,detail:c.detail,pauseMs:c.durationMs-2000});
   fitKnit(person.scene,b,person.controls,c.drape,c.naturalPose);
+  if(c.respiration)applyRespiration(person.scene,b,c.respiration);
   const {body,clip,spec,losses,ticks,constraints}=skeleton(c,b,person);
   const {world,scene}=person;
   const facial=scene.clips[0];

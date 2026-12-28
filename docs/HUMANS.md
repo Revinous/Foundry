@@ -723,6 +723,62 @@ node --test --test-concurrency=1 test/realism-film.test.mjs test/organic-worksho
 
 When an edit invalidates earlier evidence, append an open event for every affected gate, including downstream integration and qualification. Reopen all twelve if impact is unknown. Retain earlier evidence for comparison. If the source or grant no longer matches, do not rely on the historical status. When merging concurrent logs, reconcile conflicting receipts and actions explicitly. The tracker replays rows in order. It checks structure and reports the latest action for each unresolved gate. It cannot authenticate receipts or authorize release. Missing progress is open by default.
 
+## Anatomy integration A–H · 28 December 2026
+
+This sequence extends H1–H11. It does not change their twelve evidence gates. Keep v53 immutable. First actor is the fictional adult shipwright. The second must have independently sourced proportions and grooming. Public sources contain only generic implementation and synthetic tests. Keep private captures, licensing receipts and fitted identities outside the package.
+
+### A · identity, ownership and reuse (H1, H9, H11)
+
+Freeze the original master, registration, source digests, units, axis, topology, stable surface sites and scale basis. Record code, coefficients, captures and asset rights independently. Unknown or research-only material stays private. Keep the authoritative record separate from editable proposals. Each specialist owns one namespace and submits a revision against the current record. Compose disjoint work on the same frozen base. Reject conflicting, out-of-date or rebound edits. Reopen from the source and compare exact fingerprints. Reproject sites only with explicit correspondence for topology changes. Test swapped master, altered calibration, malformed coordinates, missing permission, parallel edits and replay. A digest detects drift and does not establish permission by itself.
+
+### B · provider articulation (H1, H2, H11)
+
+Use GNM Head v4 with the exact published weight digest. Keep the original bind comparison. Recover joint transforms, gaze, dental and tongue regions, expression channels and editable keys. Separate canonical eye separation from subject measurements. Compare per-vertex positions to the upstream solver in neutral and posed views. Test wrong weights and animation reopening. Compare with MakeHuman from the same cameras. Do not imply a measured skull from a frontal reference.
+
+### C · follicles (H5)
+
+Bind roots by triangle and local weights. Separate grouped density, shaft caliber, curl, growth, pigment, weathering and style. Keep unrelated roots stable through changes. Account for scalp, eyebrows, eyelashes, beard and loose fibers separately. Verify a thick/sparse and thin/dense pair, silhouette, self-contact, gravity, wetting, wind, tie motion and root drift through motion and detail changes. Compare shading against cleared reference swatches. Store seed and evidence, never infer health or ancestry.
+
+### D · skin (H3)
+
+Use stable rest-space sites shared with C. Split estimated illumination from color. Store pigment, roughness, microrelief and expression fold response separately. Test relighting in both directions, pore stability and compression under motion. Compare unlit, clay and shaded crops. Audit sampled CIE and hemoglobin data independently of source notices. Hold redistribution pending provenance. No invented reflectance measurements.
+
+### E · supporting tissue (H1, H2)
+
+Preserve landmarks and distinguish observed points from estimated depth. Use local skull support, ear and nasal cartilage, fat and jaw-relative deformation with continuity across neck seams. Inspect side, underside, asymmetric smile and jaw opening. Measure inversion, silhouette error, contact and boundary drift. Withhold anatomical accuracy claims when held-out views are absent.
+
+### F · eyes and mouth (H2, H4)
+
+Coordinate lid motion with gaze and lash sites. Keep corneal reflections light-dependent. Author blink and lip compression with a jaw-relative oral boundary. Exercise complete blink, near gaze, bilabial closure, release and open mouth. Probe between keys for lid gaps, exposed tooth or tongue intersections and unstable corners. Retain neutral geometry and verify mouth interior separately before speech claims.
+
+### G · body biomechanics (H6, H7)
+
+Start from the existing vessel transfer. Record support, wrist, finger, shoulder, torso and shoe witnesses. Compare two proportions and distinct loads. Add breathing and pad contact, then test unsupported release, overhead reach, gait changes and incline. Distinguish authored corrections from dynamic forces. Benchmark GNM Body and pose correctives on a separate branch before swapping rigs. Keep optional solvers out of runtime requirements.
+
+### H · integration and verification (H8–H11)
+
+After A, B/C/D/E/F/G may work against frozen interfaces. Reconcile B and E before F contact qualification. Rebind C and D after deformation. Run G independently, then verify neck compatibility. Require exact-candidate evidence for each specialist. Keep the retained take if any required check regresses. Use identical front, oblique, profile, reverse light and clay passes plus temporal probes. Record guest build, master, controls, timings, request ID and usage when supplied. Require an independent visual decision and a second identity before promotion. Separate SDK-directed standalone guest testing from an installed product test. Restart and compare without issuing another generation call. A missing or stale receipt stays open.
+
+### Execution journal
+
+- A started with v53 as frozen comparator. Existing GNM import is a clay comparison. The registered viewer and vessel transfer are separate consumers. The scope includes these paths and the private guest study. No package or release authorization inferred.
+
+
+- A implemented for local studies in `modeling/character/anatomy-master.mjs` and `tools/anatomy-take.mjs`. Run `node tools/anatomy-take.mjs <immutable-source-folder> <scalar-controls.json> <new-folder>`, then `python tools/portrait-review-file.py <new-folder>` under the private capture layout. This consumes an already registered, single-view comparison master. The operator must authenticate the source manifest and verify SDK receipts before using controls. 2,093 sampled sites on the shipwright were bound to the frozen topology. Changed topology requires explicit re-registration. All source study assets remain private. No rights were granted by the run.
+- B and E tested independently in `test/humans-gnm-performance.test.mjs`. Real provider parity at two keys within 0.000076 mm per coordinate. Three support regions preserve contact in isolated edits. The SDK kept the face shape unchanged. No GNM animation export or measured profile qualification.
+- C, D and F reached the registered viewer. Guest v54 over-brightened hair and lost all three comparisons. The legacy random silver population overlapped explicit greying. v55 separates them and varies roughness and pigment loss. Both takes use the same 13 author controls. Strand thickness controls optical coverage. Full wet and contact dynamics, measured reflectance, tear film and speech remain open.
+- G verified separately on two vessel transfers with 463 contact samples, including regional breathing envelopes. No full-body or physiological claim for the portrait.
+- H inspected three blinded pairs per revision through `inspectAnatomyViews` using independent same-model calls and verified inputs. No view passed the photographic criterion. Keep the preferred draft for further editing. No acceptance, new identity, installed consumer integration or release. Focused run SHA-256 6ad77a353755e54ab0d9444b6d6088ad7816848904286380dc504ca4d1a34201, 65 passed without skips.
+
+### Registered portrait and provider replay, 28 December 2026
+
+- B. The optional GNM clip stores seven editable keys, joint and expression changes, 17 regions and 11 material slots. Independent playback of the registered GLB matched the sampled positions within 0.00001 mm. This measures serialization error. The GLB uses diagnostic swatches. The textured MakeHuman study uses a separate head. Do not treat a provider swap as verified.
+- C/D. Track scalp and posterior locks by site and seed, with a clearance envelope around each pinna. Rest coordinates carry weathering, broad illumination removal, pigment, pore variation and regional roughness through movement. Inspect hair against both light directions. The ear envelope cannot establish strand self-contact or wet dynamics. Front-derived color remains an estimate.
+- E. The cartilage, cheek and nasal controls are local deformations. Recompute the oral strip, cheek response and garment visibility from the revised geometry. Reject inverted triangles, changes to resting contacts and ear edge crossings. Test two neutral shapes. The viewer interpolates one sampled cheek response with the jaw. Live simulation and measured profile agreement remain separate qualifications.
+- F. Pose the lid loops and their lash anchors from registered rest at each gaze. A curved refracting shell and lower tear margin respond to the light. The mandible moves the lower arcade and tongue. Contact pressure overrides opening. Exercise 41 blink positions and 40 midpoints in four gaze states on two heads. Maximum observed gap was 0.046 mm centrally and 0.344 mm near the canthi. Direct pose sampling passes. One coarse 5% linear interpolation interval was unsafe in upward gaze. Recheck all interpolated intervals before exporting any baked animation. Probe enamel separation and tongue clearance at 21 openings. Vertex sampling does not establish continuous collision freedom.
+- Reproduce with the private capture paths in FOUNDRY_GNM_STUDY, FOUNDRY_GNM_NUMPY, FOUNDRY_REST_STUDY, FOUNDRY_CLAY_ASSETS, FOUNDRY_REGISTERED_TAKE and FOUNDRY_BLINK_MASTER (the edited aperture.json). Run the jaw, pinna, blink-orientation, cheek-response, lock-flow, regional-skin and GNM clip tests with node --test --test-concurrency=1. A skipped asset test is missing evidence.
+- H. Exclude the invalid v57 attachment. Preserve the v53 master. Only the separate SDK refinement requests choose the numeric controls. Subsequent shader, tissue and groom changes were engineering interventions. The same settings can produce different geometry and views after renderer changes. Compare the viewer digest, registered witness and per-frame hashes separately. A preference alone cannot count as a photographic verdict.
+
 ## Checkpoint log
 
 | Date | Milestone | Gates | State | Evidence SHA-256 | Next action or unresolved reason |
@@ -809,3 +865,26 @@ When an edit invalidates earlier evidence, append an open event for every affect
 | 2026-12-21 | H3 | G01,G05 | active | 9690d1c0c42b415c7d6bc41838323387709a527a5fa14a9d37a5e09ef5b41f82 | Portrait-13. Fitted separate optical parts and refined lid mesh. First two front wins reversed on the other camera. None of five combined proposals improved both. Retain original eyes. |
 | 2026-12-21 | H5 | G01,G05 | active | 9690d1c0c42b415c7d6bc41838323387709a527a5fa14a9d37a5e09ef5b41f82 | Portrait-13. Hair alone with 42,290 strands won only the front. Tapering to 34,399 won both angles against the matched control. Estimated root locations. Original volume remains. |
 | 2026-12-21 | H11 | G01,G05 | active | 9690d1c0c42b415c7d6bc41838323387709a527a5fa14a9d37a5e09ef5b41f82 | Portrait-13. Five supervised directions and 14 blind guest judgments reopened offline. Zero photographic passes. New views, independent references and deployment unqualified. |
+| 2026-12-27 | H11 | G01,G05 | active | - | [Editable portrait](HUMANS-PORTRAIT.md) A–F. Fresh adult, reference measurement, biological response, tissue, microrelief and GPU strands. |
+| 2026-12-27 | H11 | G01,G05 | active | - | [P0–P9 production gates](HUMANS-PORTRAIT.md#portrait-production-gates-p0p9) shipwright matched replay. |
+| 2026-12-27 | H11 | G01,G05 | active | c06455c22e40ea3fd1e991c09ca71c562e86e9a8288fc83366f0fa063b4da873 | P0–P9 shipwright retest. Both comparisons preferred the revision and rejected photographic acceptance. Next inspect clay lids and neck. |
+| 2026-12-27 | H11 | G01,G05 | active | c11a042b771c025c803b140921aa223f235ab5c85cc13a7957525c5b1cff823b | P1 and P2 reopened. Optional external clay study, frontal redetection only. Profile and lip anatomy pending. |
+| 2026-12-27 | H11 | G01,G05 | active | 0eb0d7ae910f4a9e89348b680b4fec90204d6830a4d184b77eb72263d3bf57cf | Subtle clay candidate only. Detector ranking varies with shadow settings. Original retained. |
+| 2026-12-27 | H11 | G01,G05 | active | c417bef317b34d978f0067ecce373f1c10357c978db7734c57f4ce308a2a0046 | Neutral contact candidate. Geometry improved. Both sculpt variants lost frontal alignment. Profile likeness still open. |
+| 2026-12-27 | H11 | G01,G05 | active | c26168a2927eacdc0528d3383f471143787adea4abf1aa86d6120a9990ef468c | Rest shape study. Seven candidates, retained baseline. Regional and profile evidence pending. |
+| 2026-12-27 | H11 | G01,G05 | active | - | Optional FLAME Open linear adapter. Synthetic numeric import and GLB replay only. Official model qualification pending. |
+| 2026-12-27 | H11 | G01,G05 | active | f8e494007b92ed1eae2b7480b36af283f85e16144e505222d01a32190d776e94 | GNM v4.0 real head, 70 captures. MakeHuman retained. Profile depth and artistic acceptance remain open. |
+| 2026-12-27 | H11 | G01,G05 | active | 10cd9551c615f7fb68e8d9b27efbb7fe179e9a20a8849af9dd4b1af34f8c4f9d | Optional Google GLR/GMR head prediction. Shipwright Prediction.html, 84 comparisons. MakeHuman retained. Profile accuracy unverified. |
+| 2026-12-27 | H11 | G01,G05 | active | 3516738887991ede64b03003ba44ee7198df23c7d91d730913bbd13bd57d915d | Shipwright Hybrid.html. Orbit and cheek composition, 28 comparisons. Retain MakeHuman. |
+| 2026-12-27 | H11 | G01,G05 | active | 78281c4ba24aa73bc49dce1534081f04320276af911aea9f27806597cf513447 | Shipwright v10 private WebGL viewer. Real orbit, relight, zoom, reset and 19 tests passed. Single-view texture and estimated profile. Eyes and groom open. |
+| 2026-12-28 | H11 | G01,G05 | active | 609b6a25bf7d1681450d06055494e81be125af6a00680cd5446dc59daecd22f4 | Shipwright v13 private viewer. Relaxed lids, shared fixation and virtual corneal refraction. Orbit, light, gaze, zoom and reset verified. 21 tests passed. Artistic acceptance open. |
+| 2026-12-28 | H11 | G01,G05 | active | 18ecdc068968f824e1183ec5960adef2860aad7a7934b0b100badad178d5e2ae | Shipwright v18. Scalp-bound posterior roots, swept ear clearance and light-responsive tangent shading. 23 tests and offline controls passed. Artistic review open. |
+| 2026-12-28 | H11 | G01,G05 | active | 369f858d7baaddb03aa6dff9fd1cceaaecafa391d4eeddef7ee9f818a1ec3e28 | Shipwright v22 local tissue visibility and editable estimated profile. 25 tests and offline viewer checks passed. Single reference pigment and profile remain estimates. |
+| 2026-12-28 | H11 | G01,G05 | active | 2be40310470969b0b1a3601d20ddc650b8519fd04b22f29288804c844f4aebf6 | Shipwright v27 private viewer. Rolled knit mesh, fiber tips and cross-mesh neck visibility. 27 tests and offline viewer checks passed. Artistic review open. |
+| 2026-12-28 | H11 | G01,G05 | active | 080075faef7f6e05666ab4cac3540c14f83bd8c302f1f3766253511e004ed0ab | Shipwright v32 private viewer. Editable ear relief, temple roots and side skin transition. 29 tests and offline controls passed. Artistic acceptance open. |
+| 2026-12-28 | H11 | G01,G05 | active | 17f09ea99395dd3bbb104572b13c079fb17a62e0d96e7b10736dc6262ae64aa0 | Shipwright v37 private viewer. Registered medial corners, lid relaxation, illumination and gaze. 31 checks plus offline controls passed. Artistic acceptance open. |
+| 2026-12-28 | H11 | G01,G05 | active | bd26c1427e5067a45b18dee77e92f921516ccda6d5d957eb676bc95e3e2300e7 | Shipwright v44 private viewer. Recessed oral mesh and analytical microrelief, seven native 2160 square views. 33 checks plus offline controls passed. Artistic acceptance open. |
+| 2026-12-28 | H11 | G01,G05 | active | 06307debefad0fcaf96f608419de60c914a7d82680a9ec5419c2deb8dfed46a4 | Shipwright v49 private viewer. Eyelash follicles on fitted skin triangles, smoother tied hair. 35 tests plus offline controls passed. Artistic acceptance open. |
+| 2026-12-28 | H11 | G01,G05 | active | dbf188fff7576cb2428756603c80f234dd5a9ddd0a9b40df1fc1d30c9ac073ec | Shipwright v53 private viewer. Nine native 3840 square captures including two clay skin diagnostics. 37 focused checks, orbit, clay, gaze, light, zoom and exact reset passed. Single synthetic reference limits realism. |
+| 2026-12-28 | H11 | G01,G05 | active | 8787b707b795236cf3d29bba68dc9ebab9d227ede3671de0dd4c4ddd36c6b5e7 | A–H private standalone Windows guest. v55 preferred in three views, zero photographic approvals. Keep v53 as control. Next verify corneal reflections and wet lid margin. |
+| 2026-12-28 | H11 | G01,G05 | active | 48fce7f83d1be50113c454eae51e50c6a1046088abbca5195c644637cb4626ef | Private shipwright v58 through v64. Verified 21 Astra paired reviews across seven edits. No photographic approvals. 81 focused checks passed on v64. Exact guest reopen for v61 through v64. Keep v53. Next use separate calibrated views and reflectance for a licensed subject to test profile and surface errors. |

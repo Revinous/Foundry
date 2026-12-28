@@ -1,4 +1,5 @@
 // Local source-checkout commands. No dynamic loading of host plugins.
+import { integrationStatus } from "../integration-status.mjs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { bytes, check, compareTakes, inspectTake, key } from "./evidence.mjs";
@@ -29,10 +30,14 @@ export async function reportTrials(matrix,files) {
     check(first.event?.plan?.trial===id && inputs.trial===id,"Mismatched trial ID");
     const session=await openReview(folder,inputs,references,policy);
     const status=await session.inspect();
-    const autonomous=status.accepted && status.costs.interventions===0 && status.reasons.length===0;
-    rows.push({id,status:autonomous?"accepted without intervention":status.accepted?"assisted":"open",...status});
+    const unassisted=status.accepted && status.costs.interventions===0 && status.reasons.length===0;
+    rows.push({id,status:unassisted?"accepted without intervention":status.accepted?"assisted":"open",...status});
   }
-  return {matrixDigest:key(matrix),total:rows.length,autonomous:rows.filter(r=>r.status==="accepted without intervention").length,rows};
+  // Preserve the historical intervention count. This report does not consume
+  // verified cross-subject receipts and cannot attest capability completion.
+  const acceptedWithoutIntervention=rows.filter(r=>r.status==="accepted without intervention").length;
+  return {matrixDigest:key(matrix),total:rows.length,autonomous:acceptedWithoutIntervention,
+    acceptedWithoutIntervention,qualification:integrationStatus(),rows};
 }
 
 async function cli([command,a,b,c,d]) {
