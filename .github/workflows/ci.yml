@@ -22,7 +22,8 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install the synthetic head test dependency
-        run: python -m pip install --only-binary=:all: --require-hashes -r .github/ci-numpy.txt
+        run: >-
+          python -m pip install --only-binary=:all: --require-hashes -r .github/ci-numpy.txt
       - run: npm ci --ignore-scripts
       - name: Review Canvas creative authority when the private engine is present
         if: hashFiles('canvas-engine/src/**') != ''
