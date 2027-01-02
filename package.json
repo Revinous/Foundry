@@ -38,8 +38,11 @@
   "files": [
     "dist/*.js",
     "dist/*.d.ts",
-    "viewer/*.mjs",
-    "viewer/*.d.mts",
+    "viewer/three.mjs",
+    "viewer/three.d.mts",
+    "viewer/motion.mjs",
+    "viewer/resources.mjs",
+    "viewer/cinema.mjs",
     "modeling/*.mjs",
     "modeling/*.d.mts",
     "docs/*.md",
