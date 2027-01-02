@@ -1,0 +1,103 @@
+/* Studio shell. Keep authoring dialogs independent of the viewport layout. */
+:root { --accent:#ffb47a; --line:#31343b; --muted:#adb1be; --slate:#191b21; --graphite:#14161b;
+  font-family:Inter, "Segoe UI",system-ui,sans-serif; background:var(--graphite); color:#f1f2f6; }
+body {min-width:0}
+header {background:var(--graphite); padding:.82rem 1.25rem;gap:.7rem;}
+header strong {font-size:1.18rem;letter-spacing:-.045em;gap:.62rem}
+header strong svg {width:1.6rem}
+header .product {font-size:1.18rem;color:var(--accent);font-weight:400;border:0;padding:0;letter-spacing:-.04em;margin-left:-.42rem}
+header nav {background:#0e0f13;border:1px solid #2a2d34;padding:3px;border-radius:10px}
+nav button {color:#b5bbc8; font-weight:500; border-radius:7px;padding:.43rem .85rem}
+nav button[aria-pressed=true] {background:#30323a;border-color:#41434d;color:#fff;box-shadow:0 2px 5px #0006}
+nav button[aria-pressed=true] svg {color:var(--accent)}
+button {font-size:.81rem;font-weight:550;}
+button, select {border-color:#3c404b;background:#242730}
+button.accent {background:var(--accent);border-color:transparent;color:#201710}
+button:focus-visible {outline-offset:-2px}
+main {grid-template-columns:4.8rem minmax(0,1fr) clamp(19.25rem,23%,23rem);grid-template-rows:minmax(0,1fr)}
+.rail {background:var(--graphite);display:flex;flex-direction:column;gap:.35rem;align-items:center;border-right:1px solid var(--line);overflow:auto;padding:.8rem .35rem;scrollbar-width:thin}
+.rail button {display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;padding:.68rem 0;width:100%;font-size:.705rem;font-weight:500;color:#b3b9c7;border:1px solid transparent;background:transparent;border-radius:9px}
+.rail button:hover:enabled {background:#24262e}
+.rail button[aria-pressed=true] {color:#ffc194;background:#392b24;border-color:#53392c}
+#edit-study, #form-edit {width:100%;padding:.68rem 1rem}
+#form-edit {background:var(--accent);color:#21160f}
+.rail svg {height:1.36rem;width:1.36rem;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.rail span {border-top:1px solid var(--line);width:65%;margin:.42rem 0}
+.stage {background:radial-gradient(ellipse at 51% 44%,#464958 0%,#2b303c 51%,#181a22 100%)}
+.stage:before {mask-image:radial-gradient(ellipse,transparent 24%,#000c);background:radial-gradient(#dee8ff38 .8px,transparent 1px) center/18px 18px}
+#title {font-size:clamp(1.2rem,1.72vw,1.8rem);letter-spacing:-.04em;font-weight:570}
+#stats, .hint,.lab-caption{font-size:.745rem;color:#bcc1ce;}
+#stats{font-variant-numeric:tabular-nums;}
+.bar {z-index:2}
+.bar .tools, .bar details, .stage-actions button {background:#151720dc;border-color:#ffffff24;backdrop-filter:blur(10px)}
+.tools button {height:2rem;width:2rem}
+.bar summary {font-size:.78rem}
+.timeline {background:#191b22;padding:.87rem 1.3rem;gap:.7rem}
+.timeline button {padding:.5rem .78rem}
+.timeline output {font-variant-numeric:tabular-nums}
+#seek {height:.23rem;}
+aside {background:var(--slate);min-width:0}
+aside section {padding:1rem 1.15rem}
+aside h2 {font-size:.96rem}
+#parts button {color:#ced1db;border-radius:6px;font-size:.81rem;padding:.4rem .52rem}
+#parts button:before {width:.68rem;height:.68rem;border-radius:50%;border-color:#ffffff47}
+#parts button[aria-pressed=true] {color:#ffd5b8;background:#3c2f29;border-color:#624537}
+#search {background:#101217;border-color:#333640;padding:.53rem .7rem}
+#count {border-radius:5px}
+#identity {font-size:.73rem;line-height:1.35}
+.inspector h1 {font-weight:600;letter-spacing:-.025em;}
+#material small {display:block;margin-bottom:.86rem}
+#material dl {align-items:center;gap:.58rem;font-size:.77rem}
+#material dd {font-variant-numeric:tabular-nums}
+#material input[type=range] {margin:0}
+#emission {padding:2px;border-radius:4px;cursor:pointer;background:var(--graphite);height:1.52rem;width:2.35rem}
+#lab-name {margin:auto;font-size:.9rem;color:#d5d6dd}
+.lab-view{position:relative;min-height:0;overflow:hidden;background:#18191e}
+.lab-caption{position:absolute;bottom:1rem;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;border-radius:6px;padding:.4rem .7rem;background:#12131bd9}
+.lab-side {padding:1.25rem;display:block;scrollbar-width:thin}
+.lab-side h2 {font-size:1.2rem;letter-spacing:-.025em;font-weight:600}
+.lab-side p,#handoff p {line-height:1.6;margin:.6rem 0 1rem;color:#bac0cd}
+.lab-side label,#handoff label {font-size:.83rem;display:block;margin:.9rem 0}
+.lab-side fieldset {border:0;border-top:1px solid var(--line);margin:1.2rem 0 0;padding:.42rem 0;min-width:0}
+.lab-side legend {padding:0 .5rem 0 0;color:var(--accent)}
+.lab-side input[type=range] {margin:.6rem 0}
+.lab-side output {font-size:.76rem;color:var(--accent);float:right}
+.lab-side button {margin-right:.4rem;margin-bottom:.3rem}
+.lab-side select,#handoff input,#handoff textarea {width:100%;display:block;margin:.5rem 0;padding:.65rem;background:#101217;border:1px solid #414752;border-radius:6px;color:inherit}
+#feedback:not(:empty){border-top:1px solid var(--line);padding-top:1rem;color:var(--accent)}
+#handoff{width:min(32rem,95vw)}
+#handoff textarea{font: .78rem/1.55 ui-monospace,monospace;resize:vertical}
+#handoff #handoff-status{color:var(--accent)}
+#handoff hr{margin:1rem 0;border:0;border-top:1px solid var(--line)}
+body[data-mode=forms] :is(.timeline,.stage-actions){display:none}
+@media(max-height:750px) and (min-width:865px){
+ .rail {padding-top:.5rem;gap:.1rem}.rail button {padding:.52rem 0}
+ aside section {padding:.7rem 1rem}.inspector .finish {margin:.5rem 0}
+ #material dl {gap:.4rem}.browser{min-height:12rem}
+}
+@media(max-width:54rem){
+ header{padding:.6rem .76rem;gap:.5rem}
+ header strong{margin:0 auto 0 0}
+ header nav {flex-wrap:nowrap}
+ header nav button{padding:.45rem .15rem;font-size:.762rem}
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto}
+ .rail{flex-direction:row;padding:.24rem .4rem;gap:.12rem;border-bottom:1px solid var(--line);border-right:0}
+ .rail button{font-size:.66rem;flex:1 0 2.53rem;gap:.2rem;padding:.32rem 0}
+ .rail svg{width:1.14rem;height:1.14rem}
+ .rail span{display:none}
+ .lab-view{height:46dvh;min-height:17rem}
+ #lab-name{display:none}
+ .timeline{padding:.63rem;gap:.48rem}
+ .timeline button {padding:.4rem .58rem}
+ .timeline #seek{flex-basis:100%;height:1.2rem}
+ .browser{height:12rem}
+ .workspace{grid-template-rows:clamp(18rem,48dvh,38rem) auto}
+ .bar{gap:.28rem}.tools button{width:1.7rem;height:1.7rem}
+ .bar summary{padding:.34rem .54rem}
+ .bar details[open]{max-height:32dvh;overflow:auto}
+ .bar details[open] label{padding:.25rem .6rem}
+ .lab-side{padding:1rem}
+}
+@media(prefers-reduced-motion:no-preference){
+ button {transition:background-color .14s,color .14s}
+}

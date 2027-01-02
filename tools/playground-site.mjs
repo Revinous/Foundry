@@ -10,7 +10,7 @@ const source = {
   "three.core.js": "node_modules/three/build/three.core.js",
 };
 for (const file of ["three.mjs", "resources.mjs", "motion.mjs", "cinema.mjs"]) source["viewer/" + file] = "viewer/" + file;
-for (const file of ["balance.mjs", "iris.mjs", "mochi.mjs", "sculpt.mjs", "lattice.mjs", "playground.mjs", "demo.mjs", "stage.mjs", "stage.css", "film.mjs", "film.css", "author.mjs", "style.css", "mark.svg"])
+for (const file of ["balance.mjs", "iris.mjs", "mochi.mjs", "sculpt.mjs", "lattice.mjs", "playground.mjs", "demo.mjs", "studio.css", "workspaces.mjs", "handoff.mjs", "forms.mjs", "study-mesh.mjs", "hair-lab.mjs", "hair-geometry.mjs", "human-lab.mjs", "human-geometry.mjs", "stage.mjs", "stage.css", "film.mjs", "film.css", "author.mjs", "style.css", "mark.svg"])
   source[file] = "examples/" + file;
 for (const file of Object.keys(modelFiles)) source[file.slice("examples/".length)] = file;
 for (const file of runtimeModules)
@@ -26,7 +26,7 @@ export async function siteFile(path, hosted = false) {
     }
     const three = (await read("node_modules/three/LICENSE")).toString().replaceAll("\r\n", "\n").trim();
     if (sha(three) !== notices["tools/offline/THREE-LICENSE.txt"]) throw Error("Review Three.js license");
-    return Buffer.from("Foundry Playground and sample models · Apache-2.0\nThree.js r187 · MIT\n\n" + licenses.join("\n\n"));
+    return Buffer.from("Foundry Studio and sample models · Apache-2.0\nThree.js r187 · MIT\n\n" + licenses.join("\n\n"));
   }
   if (!Object.hasOwn(source, path)) throw Error("Unknown site file");
   const input = source[path];

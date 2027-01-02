@@ -347,6 +347,10 @@ export async function directFilm(T, scene, saved, clip, remember) {
     observer.observe(el("keys"));
     commit(cut,0);
     locked(false);
+    if (!globalThis.VideoEncoder || !globalThis.VideoFrame) {
+      el("export").disabled = true;
+      note("MP4 requires a browser with WebCodecs. Save the editable film to export on a supported device.");
+    }
   } catch (e) {
     if (dialog.open) { dialog.close(); throw e; }
   }

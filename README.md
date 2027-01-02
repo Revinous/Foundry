@@ -1,6 +1,6 @@
-[![Foundry — Editable 3D for TypeScript. Open the interactive Playground.](docs/foundry.svg)](https://revinous.github.io/Foundry/)
+[![Foundry — Editable 3D for TypeScript. Open Foundry Studio.](docs/foundry.svg)](https://revinous.github.io/Foundry/)
 
-[![Verify](https://github.com/Revinous/Foundry/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Revinous/Foundry/actions/workflows/ci.yml) · **[Launch Playground ↗](https://revinous.github.io/Foundry/)** · **[Code examples](#code-examples)** · [API](docs/FORMAT.md) · [Apache 2.0](LICENSE)
+[![Verify](https://github.com/Revinous/Foundry/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Revinous/Foundry/actions/workflows/ci.yml) · **[Launch Foundry Studio ↗](https://revinous.github.io/Foundry/)** · **[Code examples](#code-examples)** · [API](docs/FORMAT.md) · [Apache 2.0](LICENSE)
 
 # Foundry
 
@@ -22,7 +22,21 @@ The TypeScript core runs in the browser and Node.js with **zero runtime dependen
 
 ## [Try Foundry in your browser ↗](https://revinous.github.io/Foundry/)
 
-Pick a model. No installation or account required.
+**Foundry Studio** runs locally in a WebGL 2 browser. Start with an interactive study or an editable sample. No sign-in or installation required.
+
+| Workspace | What to try |
+| --- | --- |
+| [Forms](https://revinous.github.io/Foundry/#forms) | Twist a cobalt vessel, change the flutes and choose **Edit model** to work on its rim independently. |
+| [Human Studio](https://revinous.github.io/Foundry/#human) | Shape a procedural bust, try a bronze finish, then swing the key light. Save a PNG or transfer the mesh to Scene. |
+| [Hair Lab](https://revinous.github.io/Foundry/#hair) | Shape 1,600 strands, pause the wind and turn the pose into editable solid geometry. |
+| [Stage and Film](https://revinous.github.io/Foundry/#kinetic) | Duplicate a moving actor, place a camera, adjust a shot and save a production. MP4 requires browser H.264 encoding support. |
+| [Assist](https://revinous.github.io/Foundry/#fox) | Choose a part, copy its finish request and paste an assistant’s JSON response. Try the example to work entirely offline after loading. |
+
+The studies use original procedural geometry. Their standard mesh exports carry the shape and base finishes. The specialized shading, wind and lab controls stay in Studio. **Assist** exchanges text at your direction and never connects to a model provider. **Save scene** inside Assist and **Open** exchange editable JSON with local tools. Keep separate copies of your work before opening another file or refreshing. Photo reconstruction requires a separate local pipeline.
+
+[Studio implementation and testing guide](docs/FOUNDRY-STUDIO.md)
+
+### Sample scenes
 
 | Model | Try this |
 | --- | --- |
@@ -38,7 +52,7 @@ Pick a model. No installation or account required.
 
 The [native geometry module](docs/GEOMETRY.md) turns curves and profile sections into editable meshes. Sweep a blade along a Bézier curve, bevel a base, cut a hole or twist a single part. Use it in Node.js or a browser without installing a modeling engine.
 
-Explore the source for [Iris’s 24 moving and fixed parts](examples/iris.mjs) or [Mochi’s blended shapes](examples/mochi.mjs). In the Playground, mirror a stroke or refine just one patch, then open **Code** to see the [replayable brush recipe](docs/GEOMETRY.md#organic-shapes-and-brushes).
+Explore the source for [Iris’s 24 moving and fixed parts](examples/iris.mjs) or [Mochi’s blended shapes](examples/mochi.mjs). In Studio, mirror a stroke or refine just one patch, then open **Code** to see the [replayable brush recipe](docs/GEOMETRY.md#organic-shapes-and-brushes).
 
 ## Run the inspector locally
 

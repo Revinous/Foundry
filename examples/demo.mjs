@@ -1,3 +1,4 @@
+import { workspaces } from "./workspaces.mjs";
 import { directFilm } from "./film.mjs";
 import { editStage } from "./stage.mjs";
 import { openAssembly, openProduction } from "./dist/index.js";
@@ -360,7 +361,7 @@ $("#motion").onclick = () => {
   });
 };
 function frameSample() {
-  if (currentKey) {
+  if (gallery[currentKey]) {
     const { zoom, yaw, pitch } = gallery[currentKey];
     view.show(undefined, { zoom, yaw, pitch });
   }
@@ -390,7 +391,7 @@ async function load(next, title, key, edit = false, authoredId) {
   materials = new Map(next.materials.map((m) => [m.id, m]));
   meshes = new Map(next.meshes.map((m) => [m.id, m]));
   parts = next.nodes.filter((n) => n.meshId);
-  let selected = edit ? view.state.selected : (gallery[key]?.selected ?? null);
+  let selected = edit ? view.state.selected : (gallery[key]?.selected ?? parts[0]?.id ?? null);
   if (!edit)
     try {
       selected = localStorage.getItem("foundry.selection." + hash) ?? selected;
@@ -417,7 +418,7 @@ async function load(next, title, key, edit = false, authoredId) {
   $("#stage-open").disabled = false;
   $("#status").textContent = "Revision";
   $("code").textContent = hash.slice(0, 12);
-  for (const key of ["light", "exposure"]) $("#" + key).value = view.state[key];
+  for (const key of ["light", "exposure","reflections","softness"]) $("#" + key).value = view.state[key];
   $("#search").value = "";
   populate();
   $("#parts").scrollTop = 0;
@@ -434,7 +435,7 @@ async function transaction(work) {
   document.querySelector("main").setAttribute("aria-busy", "true");
   for (const button of document.querySelectorAll("[data-model]")) button.disabled = true;
   try {
-    await work();
+    return await work();
   } catch (err) {
     error(err.message);
   } finally {
@@ -483,10 +484,10 @@ $("#restore").onclick = () =>
     }
   });
 function changeFinish(patch) {
-  transaction(async () => {
+  return transaction(async () => {
     const edits = finishChanges(scene, view.state.selected, patch);
     const next = await applyEdits(scene, { base: digest, edits });
-    await load(next.scene, $("#title").textContent, currentKey, true);
+    return load(next.scene, $("#title").textContent, currentKey, true);
   });
 }
 $("#emission").onchange = (e) => changeFinish({emission:new T.Color(e.target.value).toArray()});
@@ -711,6 +712,31 @@ $("#export").onclick = () =>
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
+let beforeForms;
+const switchWorkspace = workspaces({
+  pause() { sculpt.finish(); playback(false); },
+  read: () => {
+    const part = view?.state.selected;
+    return {scene,revision:digest,part,material:materials?.get(parts.find(n=>n.id===part)?.materialId)};
+  },
+  apply:changeFinish,
+  busy:()=>busy,
+  transfer:(mesh,title)=>transaction(()=>load(mesh,title,null)),
+  openScene:async (next,title) => {
+    if (busy) throw Error("Wait until the current change finishes.");
+    if (!beforeForms && scene) beforeForms = {scene,title:$("#title").textContent,currentKey,original,shapes};
+    const loaded = await transaction(()=>load(next,title,null));
+    if (!loaded) throw Error("Could not load generated model.");
+  },
+  async closeForms(commit) {
+    const old = beforeForms;
+    beforeForms = undefined;
+    if (!commit && old && await transaction(()=>load(old.scene,old.title,old.currentKey))) {
+      original=old.original;
+      shapes=old.shapes;
+    }
+  }
+});
 transaction(async () => {
   view = createViewport(T, canvas, {
     onStatus: (r) => {
@@ -729,4 +755,7 @@ transaction(async () => {
       view.dispose();
     }
   });
+}).then(() => {
+  const workspace = location.hash.slice(1);
+  if (["human","hair","forms"].includes(workspace)) switchWorkspace(workspace);
 });
